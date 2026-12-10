@@ -1,0 +1,545 @@
+{
+  "bayesian": {
+    "id": "bayesian",
+    "filename": "bayesian_ab_checkout.csv",
+    "downloadUrl": "/data/bayesian_ab_checkout.csv",
+    "rowCount": 1200,
+    "columnCount": 9,
+    "columns": [
+      "session_id",
+      "timestamp",
+      "variant",
+      "device_type",
+      "is_weekend",
+      "page_load_ms",
+      "bot_suspected",
+      "converted",
+      "order_value_usd"
+    ],
+    "missingByColumn": {
+      "order_value_usd": 88.9
+    },
+    "anomalies": [
+      "41 bot-suspected sessions (3.4%) skewed toward control with 0% conversion",
+      "Traffic mix shifts toward mobile for Variant in week 2 (classic Simpson's Paradox)",
+      "Raw conversion: Control 9.47% vs Variant 12.71%"
+    ],
+    "previewRows": [
+      {
+        "session_id": "SES-10001",
+        "timestamp": "2026-01-06 05:49",
+        "variant": "variant",
+        "device_type": "desktop",
+        "is_weekend": 0,
+        "page_load_ms": 513,
+        "bot_suspected": 0,
+        "converted": 1,
+        "order_value_usd": 121.73
+      },
+      {
+        "session_id": "SES-10002",
+        "timestamp": "2026-01-06 02:36",
+        "variant": "variant",
+        "device_type": "mobile",
+        "is_weekend": 0,
+        "page_load_ms": 397,
+        "bot_suspected": 0,
+        "converted": 0,
+        "order_value_usd": ""
+      },
+      {
+        "session_id": "SES-10003",
+        "timestamp": "2026-01-05 14:47",
+        "variant": "control",
+        "device_type": "desktop",
+        "is_weekend": 0,
+        "page_load_ms": 419,
+        "bot_suspected": 0,
+        "converted": 0,
+        "order_value_usd": ""
+      },
+      {
+        "session_id": "SES-10004",
+        "timestamp": "2026-01-05 08:13",
+        "variant": "control",
+        "device_type": "mobile",
+        "is_weekend": 0,
+        "page_load_ms": 423,
+        "bot_suspected": 0,
+        "converted": 0,
+        "order_value_usd": ""
+      },
+      {
+        "session_id": "SES-10005",
+        "timestamp": "2026-01-05 20:58",
+        "variant": "variant",
+        "device_type": "desktop",
+        "is_weekend": 0,
+        "page_load_ms": 376,
+        "bot_suspected": 0,
+        "converted": 0,
+        "order_value_usd": ""
+      },
+      {
+        "session_id": "SES-10006",
+        "timestamp": "2026-01-05 23:40",
+        "variant": "control",
+        "device_type": "desktop",
+        "is_weekend": 0,
+        "page_load_ms": 281,
+        "bot_suspected": 0,
+        "converted": 0,
+        "order_value_usd": ""
+      },
+      {
+        "session_id": "SES-10007",
+        "timestamp": "2026-01-06 03:42",
+        "variant": "variant",
+        "device_type": "mobile",
+        "is_weekend": 0,
+        "page_load_ms": 291,
+        "bot_suspected": 0,
+        "converted": 0,
+        "order_value_usd": ""
+      },
+      {
+        "session_id": "SES-10008",
+        "timestamp": "2026-01-05 10:43",
+        "variant": "control",
+        "device_type": "desktop",
+        "is_weekend": 0,
+        "page_load_ms": 466,
+        "bot_suspected": 0,
+        "converted": 0,
+        "order_value_usd": ""
+      }
+    ]
+  },
+  "gmm": {
+    "id": "gmm",
+    "filename": "gmm_customer_segments.csv",
+    "downloadUrl": "/data/gmm_customer_segments.csv",
+    "rowCount": 900,
+    "columnCount": 7,
+    "columns": [
+      "customer_id",
+      "monthly_spend_usd",
+      "sessions_per_month",
+      "avg_session_min",
+      "support_tickets_90d",
+      "days_since_last_order",
+      "segment_label_hidden"
+    ],
+    "missingByColumn": {
+      "avg_session_min": 6.0
+    },
+    "anomalies": [
+      "35 extreme whale/scraper outliers ($4k\u2013$12k spend) that collapse unclipped GMM covariances",
+      "Right-skewed monthly_spend_usd spans 3 orders of magnitude (needs log1p + StandardScaler)",
+      "54 missing avg_session_min values (6.0%) from mobile SDK drop"
+    ],
+    "previewRows": [
+      {
+        "customer_id": "CUS-20001",
+        "monthly_spend_usd": 269.72,
+        "sessions_per_month": 25,
+        "avg_session_min": 12.7,
+        "support_tickets_90d": 1,
+        "days_since_last_order": 7,
+        "segment_label_hidden": "steady_subscriber"
+      },
+      {
+        "customer_id": "CUS-20002",
+        "monthly_spend_usd": 181.98,
+        "sessions_per_month": 29,
+        "avg_session_min": 16.6,
+        "support_tickets_90d": 0,
+        "days_since_last_order": 8,
+        "segment_label_hidden": "steady_subscriber"
+      },
+      {
+        "customer_id": "CUS-20003",
+        "monthly_spend_usd": 14.98,
+        "sessions_per_month": 4,
+        "avg_session_min": 4.4,
+        "support_tickets_90d": 0,
+        "days_since_last_order": 18,
+        "segment_label_hidden": "window_shopper"
+      },
+      {
+        "customer_id": "CUS-20004",
+        "monthly_spend_usd": 42.22,
+        "sessions_per_month": 7,
+        "avg_session_min": 4.5,
+        "support_tickets_90d": 0,
+        "days_since_last_order": 11,
+        "segment_label_hidden": "window_shopper"
+      },
+      {
+        "customer_id": "CUS-20005",
+        "monthly_spend_usd": 14.8,
+        "sessions_per_month": 5,
+        "avg_session_min": 5.7,
+        "support_tickets_90d": 0,
+        "days_since_last_order": 26,
+        "segment_label_hidden": "window_shopper"
+      },
+      {
+        "customer_id": "CUS-20006",
+        "monthly_spend_usd": 44.53,
+        "sessions_per_month": 4,
+        "avg_session_min": "",
+        "support_tickets_90d": 0,
+        "days_since_last_order": 28,
+        "segment_label_hidden": "window_shopper"
+      },
+      {
+        "customer_id": "CUS-20007",
+        "monthly_spend_usd": 28.1,
+        "sessions_per_month": 5,
+        "avg_session_min": 4.5,
+        "support_tickets_90d": 0,
+        "days_since_last_order": 10,
+        "segment_label_hidden": "window_shopper"
+      },
+      {
+        "customer_id": "CUS-20008",
+        "monthly_spend_usd": 62.72,
+        "sessions_per_month": 4,
+        "avg_session_min": 21.1,
+        "support_tickets_90d": 1,
+        "days_since_last_order": 6,
+        "segment_label_hidden": "steady_subscriber"
+      }
+    ]
+  },
+  "gp": {
+    "id": "gp",
+    "filename": "gp_sensor_telemetry.csv",
+    "downloadUrl": "/data/gp_sensor_telemetry.csv",
+    "rowCount": 180,
+    "columnCount": 6,
+    "columns": [
+      "reading_id",
+      "ambient_temp_c",
+      "load_pct",
+      "humidity_pct",
+      "power_kw",
+      "sensor_status_hidden"
+    ],
+    "missingByColumn": {},
+    "anomalies": [
+      "Intentional observation gap between 22.0\u00b0C and 29.0\u00b0C (watch GP \u00b12\u03c3 uncertainty bands widen)",
+      "4 rogue sensor spikes (+20 kW / -15 kW) that warp smooth RBF kernels if unfiltered",
+      "Heteroscedastic noise: measurement variance nearly 3\u00d7 higher above 34\u00b0C"
+    ],
+    "previewRows": [
+      {
+        "reading_id": "SNS-3053",
+        "ambient_temp_c": -1.66,
+        "load_pct": 34.5,
+        "humidity_pct": 63.7,
+        "power_kw": 38.32,
+        "sensor_status_hidden": "ok"
+      },
+      {
+        "reading_id": "SNS-3072",
+        "ambient_temp_c": -1.48,
+        "load_pct": 27.2,
+        "humidity_pct": 61.2,
+        "power_kw": 55.73,
+        "sensor_status_hidden": "uncalibrated_spike"
+      },
+      {
+        "reading_id": "SNS-3169",
+        "ambient_temp_c": -1.36,
+        "load_pct": 78.4,
+        "humidity_pct": 62.8,
+        "power_kw": 43.54,
+        "sensor_status_hidden": "ok"
+      },
+      {
+        "reading_id": "SNS-3115",
+        "ambient_temp_c": -1.28,
+        "load_pct": 40.6,
+        "humidity_pct": 40.3,
+        "power_kw": 38.8,
+        "sensor_status_hidden": "ok"
+      },
+      {
+        "reading_id": "SNS-3111",
+        "ambient_temp_c": -0.56,
+        "load_pct": 58.4,
+        "humidity_pct": 49.8,
+        "power_kw": 40.15,
+        "sensor_status_hidden": "ok"
+      },
+      {
+        "reading_id": "SNS-3144",
+        "ambient_temp_c": -0.5,
+        "load_pct": 90.8,
+        "humidity_pct": 54.2,
+        "power_kw": 42.98,
+        "sensor_status_hidden": "ok"
+      },
+      {
+        "reading_id": "SNS-3042",
+        "ambient_temp_c": -0.47,
+        "load_pct": 69.9,
+        "humidity_pct": 61.3,
+        "power_kw": 41.3,
+        "sensor_status_hidden": "ok"
+      },
+      {
+        "reading_id": "SNS-3045",
+        "ambient_temp_c": -0.14,
+        "load_pct": 30.9,
+        "humidity_pct": 57.1,
+        "power_kw": 36.61,
+        "sensor_status_hidden": "ok"
+      }
+    ]
+  },
+  "xgboost": {
+    "id": "xgboost",
+    "filename": "xgboost_fraud_transactions.csv",
+    "downloadUrl": "/data/xgboost_fraud_transactions.csv",
+    "rowCount": 2500,
+    "columnCount": 10,
+    "columns": [
+      "tx_id",
+      "timestamp",
+      "amount_usd",
+      "account_age_days",
+      "tx_count_1h",
+      "distance_from_home_km",
+      "merchant_category",
+      "device_trust_score",
+      "chargeback_review_flag",
+      "is_fraud"
+    ],
+    "missingByColumn": {
+      "device_trust_score": 9.0
+    },
+    "anomalies": [
+      "Severe class imbalance: only 22/2500 rows (0.88%) are fraud",
+      "Target leakage trap: `chargeback_review_flag` is populated AFTER fraud happens (inflates offline AUC to ~0.99)",
+      "MNAR missingness: `device_trust_score` is missing in 225 rows (42% of fraud vs 7% of legit)",
+      "Temporal concept drift: week 4 introduces low-dollar high-velocity card-testing fraud"
+    ],
+    "previewRows": [
+      {
+        "tx_id": "TX-500001",
+        "timestamp": "2026-02-01 00:00",
+        "amount_usd": 19.51,
+        "account_age_days": 158,
+        "tx_count_1h": 2,
+        "distance_from_home_km": 3.5,
+        "merchant_category": "groceries",
+        "device_trust_score": 0.675,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      },
+      {
+        "tx_id": "TX-500002",
+        "timestamp": "2026-02-01 00:26",
+        "amount_usd": 31.44,
+        "account_age_days": 153,
+        "tx_count_1h": 2,
+        "distance_from_home_km": 41.1,
+        "merchant_category": "dining",
+        "device_trust_score": 0.775,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      },
+      {
+        "tx_id": "TX-500003",
+        "timestamp": "2026-02-01 00:43",
+        "amount_usd": 35.13,
+        "account_age_days": 91,
+        "tx_count_1h": 1,
+        "distance_from_home_km": 193.5,
+        "merchant_category": "digital_goods",
+        "device_trust_score": 0.9,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      },
+      {
+        "tx_id": "TX-500004",
+        "timestamp": "2026-02-01 01:02",
+        "amount_usd": 219.27,
+        "account_age_days": 93,
+        "tx_count_1h": 5,
+        "distance_from_home_km": 2.7,
+        "merchant_category": "digital_goods",
+        "device_trust_score": 0.804,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      },
+      {
+        "tx_id": "TX-500005",
+        "timestamp": "2026-02-01 01:20",
+        "amount_usd": 44.57,
+        "account_age_days": 1029,
+        "tx_count_1h": 3,
+        "distance_from_home_km": 5.9,
+        "merchant_category": "groceries",
+        "device_trust_score": 0.759,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      },
+      {
+        "tx_id": "TX-500006",
+        "timestamp": "2026-02-01 01:33",
+        "amount_usd": 32.45,
+        "account_age_days": 649,
+        "tx_count_1h": 2,
+        "distance_from_home_km": 29.9,
+        "merchant_category": "groceries",
+        "device_trust_score": 0.743,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      },
+      {
+        "tx_id": "TX-500007",
+        "timestamp": "2026-02-01 01:47",
+        "amount_usd": 43.56,
+        "account_age_days": 88,
+        "tx_count_1h": 1,
+        "distance_from_home_km": 3.0,
+        "merchant_category": "fuel",
+        "device_trust_score": 0.759,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      },
+      {
+        "tx_id": "TX-500008",
+        "timestamp": "2026-02-01 02:03",
+        "amount_usd": 152.27,
+        "account_age_days": 78,
+        "tx_count_1h": 1,
+        "distance_from_home_km": 1.1,
+        "merchant_category": "groceries",
+        "device_trust_score": 0.825,
+        "chargeback_review_flag": 0,
+        "is_fraud": 0
+      }
+    ]
+  },
+  "baseline": {
+    "id": "baseline",
+    "filename": "baseline_saas_renewals.csv",
+    "downloadUrl": "/data/baseline_saas_renewals.csv",
+    "rowCount": 1500,
+    "columnCount": 9,
+    "columns": [
+      "account_id",
+      "arr_usd",
+      "seats_purchased",
+      "active_users_30d",
+      "weekly_logins",
+      "utilization_pct",
+      "nps_score",
+      "support_escalations_90d",
+      "renewed"
+    ],
+    "missingByColumn": {
+      "nps_score": 20.4
+    },
+    "anomalies": [
+      "Informative missingness (MNAR): 306 accounts (20.4%) skipped NPS \u2014 and non-responders churn far more",
+      "Severe multicollinearity: `active_users_30d`, `weekly_logins`, and `seats_purchased` move together (correlation > 0.94)",
+      "Renewal base rate: 66.6% renewed (raw tree scores often miscalibrate this)"
+    ],
+    "previewRows": [
+      {
+        "account_id": "ACC-7001",
+        "arr_usd": 3104,
+        "seats_purchased": 10,
+        "active_users_30d": 8,
+        "weekly_logins": 31,
+        "utilization_pct": 84.5,
+        "nps_score": "",
+        "support_escalations_90d": 1,
+        "renewed": 1
+      },
+      {
+        "account_id": "ACC-7002",
+        "arr_usd": 1829,
+        "seats_purchased": 10,
+        "active_users_30d": 4,
+        "weekly_logins": 14,
+        "utilization_pct": 40.4,
+        "nps_score": "",
+        "support_escalations_90d": 0,
+        "renewed": 0
+      },
+      {
+        "account_id": "ACC-7003",
+        "arr_usd": 136378,
+        "seats_purchased": 500,
+        "active_users_30d": 409,
+        "weekly_logins": 2015,
+        "utilization_pct": 81.9,
+        "nps_score": 57,
+        "support_escalations_90d": 2,
+        "renewed": 1
+      },
+      {
+        "account_id": "ACC-7004",
+        "arr_usd": 65680,
+        "seats_purchased": 250,
+        "active_users_30d": 90,
+        "weekly_logins": 400,
+        "utilization_pct": 36.0,
+        "nps_score": "",
+        "support_escalations_90d": 0,
+        "renewed": 1
+      },
+      {
+        "account_id": "ACC-7005",
+        "arr_usd": 6415,
+        "seats_purchased": 25,
+        "active_users_30d": 18,
+        "weekly_logins": 77,
+        "utilization_pct": 71.9,
+        "nps_score": 48,
+        "support_escalations_90d": 2,
+        "renewed": 1
+      },
+      {
+        "account_id": "ACC-7006",
+        "arr_usd": 126589,
+        "seats_purchased": 500,
+        "active_users_30d": 168,
+        "weekly_logins": 819,
+        "utilization_pct": 33.6,
+        "nps_score": "",
+        "support_escalations_90d": 1,
+        "renewed": 0
+      },
+      {
+        "account_id": "ACC-7007",
+        "arr_usd": 21354,
+        "seats_purchased": 100,
+        "active_users_30d": 63,
+        "weekly_logins": 290,
+        "utilization_pct": 62.6,
+        "nps_score": "",
+        "support_escalations_90d": 0,
+        "renewed": 1
+      },
+      {
+        "account_id": "ACC-7008",
+        "arr_usd": 31777,
+        "seats_purchased": 100,
+        "active_users_30d": 41,
+        "weekly_logins": 173,
+        "utilization_pct": 40.6,
+        "nps_score": "",
+        "support_escalations_90d": 0,
+        "renewed": 0
+      }
+    ]
+  }
+}
