@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, Bug, Sparkles } from "lucide-react";
 import { runBaselineLab } from "@/lib/mlMath";
+import { BugSwitches, Feedback, LabFrame, Metric, type FeedbackItem } from "./LabKit";
 
 export function BaselineLab() {
   const [regStrength, setRegStrength] = useState(2.0);
@@ -20,6 +20,19 @@ export function BaselineLab() {
       }),
     [regStrength, uncalibrated, dropMnar, multicollinear]
   );
+  const clean = useMemo(
+    () =>
+      runBaselineLab({ regularizationStrength: 2.0, uncalibrated: false, dropMnarIndicator: false, multicollinearNoise: false }),
+    []
+  );
+  const biggestWeight = (r: typeof res) => Math.max(...r.coefficients.map((c) => Math.abs(c.weight)));
+  const dirty = regStrength !== 2.0 || uncalibrated || dropMnar || multicollinear;
+  const reset = () => {
+    setRegStrength(2.0);
+    setUncalibrated(false);
+    setDropMnar(false);
+    setMulticollinear(false);
+  };
 
   // Reliability SVG
   const W = 340;
@@ -35,93 +48,47 @@ export function BaselineLab() {
     .map((b, i) => `${i === 0 ? "M" : "L"} ${sx(b.predicted).toFixed(1)} ${sy(b.actual).toFixed(1)}`)
     .join(" ");
 
-  const alerts = [
-    uncalibrated &&
-      "Uncalibrated S-curve distortion: When the model predicts 88% renewal probability, only ~68% actually renew — causing Finance's ARR forecast to overestimate by millions!",
-    dropMnar &&
-      "MNAR Indicator DROPPED: Blindly filling missing NPS scores with the median erases the strong churn signal of silent non-responders (notice ROC-AUC drops & Brier worsens!).",
-    multicollinear &&
-      regStrength < 2.2 &&
-      "Multicollinear Explosion: Because active_users_30d and weekly_logins are 96% correlated and L2 regularization is weak, their weights blow up in opposite directions (+large / -large)! Slide L2 Regularization up to stabilize them!",
-  ].filter(Boolean) as string[];
+  const feedback: FeedbackItem[] = [
+    uncalibrated && {
+      title: "Probabilities overpromise",
+      text: "When the model says 88%, only about 68% actually renew, so revenue forecasts come out too high.",
+    },
+    dropMnar && {
+      title: "A churn signal was erased",
+      text: "Customers who skipped the survey were likely to leave. Filling their score with the median hides that, and both scores get worse.",
+    },
+    multicollinear && regStrength < 2.2 && {
+      title: "Weights exploded",
+      text: "Two features that are 96% correlated fight each other with huge opposite weights. Slide regularization up to calm them.",
+    },
+    multicollinear && regStrength >= 2.2 && {
+      tone: "good" as const,
+      title: "Regularization tamed it",
+      text: "Stronger L2 keeps the two correlated weights small and steady.",
+    },
+  ].filter(Boolean) as FeedbackItem[];
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/65 p-5 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Interactive Lab: Calibration Curve, MNAR &amp; L2 Multicollinearity
-          </div>
-          <h3 className="text-lg font-semibold text-slate-100 mt-0.5">
-            Verify Honest Probabilities &amp; Stable Linear Weights
-          </h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setRegStrength(2.0);
-            setUncalibrated(false);
-            setDropMnar(false);
-            setMulticollinear(false);
-          }}
-          className="self-start sm:self-auto rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500 transition cursor-pointer"
-        >
-          Reset Clean State
-        </button>
-      </div>
-
-      {/* Bug Toggles */}
-      <div className="rounded-xl border border-rose-500/25 bg-rose-950/15 p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-300 mb-2.5">
-          <Bug className="h-3.5 w-3.5" />
-          Break the Baseline Pipeline (Real-World Pitfall Toggles)
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setUncalibrated((v) => !v)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-              uncalibrated
-                ? "bg-rose-500/25 border-rose-400 text-rose-100"
-                : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"
-            }`}
-          >
-            {uncalibrated ? "● ACTIVE: " : "+ "}Skip Probability Calibration
-          </button>
-          <button
-            type="button"
-            onClick={() => setDropMnar((v) => !v)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-              dropMnar
-                ? "bg-rose-500/25 border-rose-400 text-rose-100"
-                : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"
-            }`}
-          >
-            {dropMnar ? "● ACTIVE: " : "+ "}Drop MNAR Indicator (Blind Median Fill)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
+    <LabFrame accent="rose" title="Can you trust the model's probabilities?" dirty={dirty} onReset={reset}>
+      <BugSwitches
+        items={[
+          { label: "Skip calibration", active: uncalibrated, onToggle: () => setUncalibrated((v) => !v) },
+          { label: "Drop the missing-survey flag", active: dropMnar, onToggle: () => setDropMnar((v) => !v) },
+          {
+            label: "Correlated features, weak L2",
+            active: multicollinear,
+            onToggle: () => {
               setMulticollinear((v) => !v);
               if (!multicollinear) setRegStrength(0.2);
-            }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-              multicollinear
-                ? "bg-rose-500/25 border-rose-400 text-rose-100"
-                : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"
-            }`}
-          >
-            {multicollinear ? "● ACTIVE: " : "+ "}Unregularized Multicollinearity
-          </button>
-        </div>
-      </div>
+            },
+          },
+        ]}
+      />
 
-      {/* Slider + Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-        <label className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 block space-y-1.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <label className="col-span-2 lg:col-span-1 rounded-xl border border-slate-800 bg-slate-950/70 p-3 block space-y-1.5">
           <div className="flex justify-between text-xs">
-            <span className="text-slate-400">L2 Regularization (1 / C)</span>
+            <span className="text-slate-400">Regularization (L2)</span>
             <span className="font-mono text-emerald-300 font-semibold">{regStrength.toFixed(1)}</span>
           </div>
           <input
@@ -134,21 +101,12 @@ export function BaselineLab() {
             className="w-full"
           />
         </label>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Brier Score (lower = better)</div>
-          <div className={`text-xl font-mono font-bold mt-0.5 ${res.brierScore > 0.16 ? "text-rose-400" : "text-emerald-400"}`}>
-            {res.brierScore.toFixed(4)}
-          </div>
-          <div className="text-[11px] text-slate-500">Measures probability honesty</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Test ROC-AUC</div>
-          <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">{res.rocAuc.toFixed(3)}</div>
-          <div className="text-[11px] text-slate-500">MNAR signal adds ~+0.05 AUC</div>
-        </div>
+        <Metric label="Brier score" value={res.brierScore} clean={clean.brierScore} format={(n) => n.toFixed(4)} better="lower" note="Probability honesty: lower is better" />
+        <Metric label="Test ROC-AUC" value={res.rocAuc} clean={clean.rocAuc} format={(n) => n.toFixed(3)} better="higher" note="Ranking quality" />
+        <Metric label="Biggest weight" value={biggestWeight(res)} clean={biggestWeight(clean)} format={(n) => n.toFixed(2)} better="lower" note="Huge weights mean instability" />
       </div>
+
+      <Feedback dirty={dirty} items={feedback} />
 
       {/* Reliability Diagram + Coefficient Stability */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -222,19 +180,6 @@ export function BaselineLab() {
         </div>
       </div>
 
-      {alerts.length > 0 && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-            <AlertTriangle className="h-4 w-4" />
-            Real-World Diagnosis:
-          </div>
-          {alerts.map((a, i) => (
-            <p key={i} className="text-xs sm:text-sm text-amber-100/90">
-              • {a}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
+    </LabFrame>
   );
 }

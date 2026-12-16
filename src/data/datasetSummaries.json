@@ -324,7 +324,7 @@
     "anomalies": [
       "Severe class imbalance: only 134/5000 rows (2.68%) are fraud",
       "Target leakage trap: `chargeback_review_flag` is populated AFTER fraud happens (inflates offline AUC to ~0.99)",
-      "MNAR missingness: `device_trust_score` is missing in 408 rows (42% of fraud vs 7% of legit)",
+      "MNAR missingness: `device_trust_score` is missing in 408 rows (38% of fraud vs 7% of legit)",
       "Temporal concept drift: week 4 introduces low-dollar high-velocity card-testing fraud"
     ],
     "previewRows": [
