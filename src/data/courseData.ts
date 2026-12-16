@@ -723,14 +723,14 @@ X = df[AT_CHECKOUT_FEATURES]`,
           "When only ~2.7% of rows are positive, a dumb classifier that outputs 0 every single time scores 97.3% accuracy! Even ROC-AUC can look deceptively rosy (~0.90) while Precision is terrible.",
         brokenCode: `# BAD: Checking accuracy at default 0.50 threshold
 from sklearn.metrics import accuracy_score
-print("Accuracy:", accuracy_score(y_test, model.predict(X_test)))  # 0.974!`,
+print("Accuracy:", accuracy_score(y_test, model.predict(X_test)))  # 0.973!`,
         fixedCode: `# GOOD: Track PR-AUC (Average Precision) + cost-weighted threshold
 from sklearn.metrics import average_precision_score, precision_recall_curve
 probs = model.predict_proba(X_test)[:, 1]
 print("PR-AUC:", average_precision_score(y_test, probs))
 # Pick threshold from cost matrix ($180 FN vs $8 FP) on Validation set`,
         sanityCheck:
-          "Compare your model's PR-AUC against the baseline positive rate (0.026). Also compute dollar cost against a 'flag nothing' baseline.",
+          "Compare your model's PR-AUC against the baseline positive rate (~0.027). Also compute dollar cost against a 'flag nothing' baseline.",
       },
       {
         id: "xgb-time-leakage",
