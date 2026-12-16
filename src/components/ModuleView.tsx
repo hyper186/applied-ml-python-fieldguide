@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Download } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Download, FlaskConical, Info } from "lucide-react";
 import { COURSE_MODULES, type CourseModule, type ModuleId } from "@/data/courseData";
 import { QUIZZES, PASS_SCORE } from "@/data/quizzes";
 import type { Progress } from "@/lib/useProgress";
@@ -34,6 +34,57 @@ interface ModuleViewProps {
 interface Step {
   id: string;
   label: string;
+}
+
+/**
+ * Tells learners honestly what each experiment is: real model math run on small simulated data,
+ * or an illustration whose numbers are preset to show a pitfall's typical effect.
+ */
+const LAB_NOTES: Partial<Record<string, { kind: "live" | "illustration"; title: string; body: string }>> = {
+  bayesian: {
+    kind: "live",
+    title: "Real Bayesian math, simulated data",
+    body: "The posterior curves and P(B > A) are calculated exactly in your browser from simulated checkout data. The Python script in the Code step runs the same analysis on the full dataset.",
+  },
+  gmm: {
+    kind: "live",
+    title: "A real model fitted live, on simulated data",
+    body: "A Gaussian mixture is fitted with the EM algorithm in your browser to synthetic customers in two dimensions. The Python script fits the full six-column dataset, so its clusters and numbers differ.",
+  },
+  gp: {
+    kind: "live",
+    title: "A real model fitted live, on simulated data",
+    body: "Gaussian process regression is solved exactly in your browser on simulated sensor readings, so the uncertainty bands are genuine. The Python script fits the full dataset.",
+  },
+  xgboost: {
+    kind: "illustration",
+    title: "Illustration, not a trained model",
+    body: "No XGBoost model runs here. The fraud scores are generated to behave the way a real model typically does under each setting, so you can see the effect instantly. For real numbers, run the Python script from the Code step.",
+  },
+  baseline: {
+    kind: "illustration",
+    title: "Illustration, not a trained model",
+    body: "The calibration curve, scores and weights are preset to show each pitfall's typical effect. For real numbers, run the Python script from the Code step.",
+  },
+};
+
+function LabNote({ moduleId }: { moduleId: string }) {
+  const note = LAB_NOTES[moduleId];
+  if (!note) return null;
+  const live = note.kind === "live";
+  const Icon = live ? FlaskConical : Info;
+  return (
+    <div
+      className={`mb-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
+        live ? "border-sky-500/30 bg-sky-500/5" : "border-amber-500/30 bg-amber-500/5"
+      }`}
+    >
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${live ? "text-sky-300" : "text-amber-300"}`} aria-hidden="true" />
+      <p className="text-slate-300">
+        <span className={`font-semibold ${live ? "text-sky-200" : "text-amber-200"}`}>{note.title}.</span> {note.body}
+      </p>
+    </div>
+  );
 }
 
 function StepHeader({ n, title, blurb, action }: { n: number; title: string; blurb?: string; action?: React.ReactNode }) {
@@ -287,6 +338,7 @@ export function ModuleView({
       {/* 3. Experiment */}
       <section id="step-lab" className="scroll-mt-32">
         <StepHeader n={stepNo("lab")} title="Break it on purpose" blurb="Flip the bug toggles and watch the model react. This is where the intuition sticks." />
+        <LabNote moduleId={m.id} />
         {renderLab()}
       </section>
 

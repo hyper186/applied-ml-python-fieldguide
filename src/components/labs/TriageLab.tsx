@@ -43,7 +43,7 @@ const RECOMMENDATIONS: Record<
     model: "Gaussian Mixture Models (GMM)",
     pythonClass: "sklearn.mixture.GaussianMixture(covariance_type='full', n_init=10)",
     why: "Fits tilted, overlapping elliptical clusters and exposes borderline customers via predict_proba().",
-    watchOut: "Isolate extreme >97th percentile whales first, apply log1p() to money columns, and pick K with BIC.",
+    watchOut: "Fence off extreme whales first (e.g. above Q3 + 3×IQR), apply log1p() to money columns, and pick the smallest K whose BIC is near the best.",
     moduleId: "gmm",
   },
   sensor_uncertainty: {

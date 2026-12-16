@@ -568,7 +568,8 @@ export interface XgboostLabResult {
   fn: number;
   tn: number;
   accuracy: number;
-  precision: number;
+  /** null when the threshold flags no transactions, so precision is undefined */
+  precision: number | null;
   recall: number;
   prAuc: number;
   rocAuc: number;
@@ -588,8 +589,11 @@ export function runXgboostLab(opts: {
   const N = 1000;
   const rows: { y: number; score: number }[] = [];
 
-  // Overfitting penalty if maxDepth too deep (>6)
-  const overfitNoise = opts.maxDepth > 6 ? (opts.maxDepth - 6) * 0.08 : 0;
+  // Overfitting past max_depth 6: 0 at depth <= 6, rising to 1 at depth 12. Deeper trees memorize
+  // training noise, so on test data the fraud and legit score distributions drift closer together
+  // and get noisier. They never swap places, so the model degrades toward random (ROC-AUC 0.5)
+  // but never below it: at depth 12, ROC-AUC is about 0.68 versus 0.95 at depth 4-6.
+  const overfit = Math.max(0, opts.maxDepth - 6) / 6;
   // Concept drift degrades recall slightly on honest time-split, whereas random split hides drift!
   const driftPenalty = opts.randomSplitInsteadOfTime ? 0.0 : 0.14;
 
@@ -602,11 +606,11 @@ export function runXgboostLab(opts: {
         ? Math.min(0.995, Math.max(0.05, 0.92 + randNormal(rng) * 0.06))
         : Math.min(0.95, Math.max(0.002, 0.03 + Math.abs(randNormal(rng)) * 0.04));
     } else if (isFraud) {
-      const base = 0.68 - driftPenalty - overfitNoise * 0.6;
-      score = Math.min(0.99, Math.max(0.03, base + randNormal(rng) * 0.21));
+      const base = 0.68 - driftPenalty - overfit * 0.1;
+      score = Math.min(0.99, Math.max(0.03, base + randNormal(rng) * (0.21 + overfit * 0.06)));
     } else {
-      const base = 0.11 + overfitNoise * 0.5;
-      score = Math.min(0.97, Math.max(0.005, base + Math.abs(randNormal(rng)) * 0.14));
+      const base = 0.11 + overfit * 0.035;
+      score = Math.min(0.97, Math.max(0.005, base + Math.abs(randNormal(rng)) * (0.14 + overfit * 0.04)));
     }
     rows.push({ y: isFraud, score });
   }
@@ -625,7 +629,8 @@ export function runXgboostLab(opts: {
 
   const totalPos = tp + fn;
   const accuracy = (tp + tn) / N;
-  const precision = tp + fp > 0 ? tp / (tp + fp) : 1;
+  // Precision is undefined when nothing is flagged (0 / 0), so report null rather than a fake 100%
+  const precision = tp + fp > 0 ? tp / (tp + fp) : null;
   const recall = totalPos > 0 ? tp / totalPos : 0;
   const totalDollarCost = fn * 180 + fp * 8;
   const naiveAllZeroAccuracy = (N - totalPos) / N;

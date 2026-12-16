@@ -41,7 +41,9 @@ export function XgboostLab() {
     randomSplit &&
       "RANDOM SHUFFLE SPLIT: Mixing Week 4 into training artificially hides concept drift from card-testing micro-transactions — giving you fake confidence before production!",
     maxDepth > 6 &&
-      `max_depth=${maxDepth} overfits noisy splits on a ~2.7% fraud class — notice out-of-sample Precision/Recall degrade!`,
+      `max_depth=${maxDepth} overfits noisy splits on a ~2.7% fraud class: PR-AUC and ROC-AUC on the held-out test set fall steadily as depth grows, and the dollar cost climbs.`,
+    res.tp + res.fp === 0 &&
+      `Threshold ${threshold.toFixed(2)} flags no transactions at all, so precision is undefined (0 / 0) and every fraud is missed.`,
     threshold >= 0.85 &&
       `Threshold ${threshold.toFixed(2)} gives ${(res.accuracy * 100).toFixed(1)}% raw accuracy (Accuracy Paradox!) while missing almost ALL fraud (${res.fn} missed = $${(res.fn * 180).toLocaleString()} lost)!`,
   ].filter(Boolean) as string[];
@@ -171,7 +173,10 @@ export function XgboostLab() {
           <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">
             {(res.recall * 100).toFixed(1)}%
           </div>
-          <div className="text-xs text-slate-400">Precision: {(res.precision * 100).toFixed(1)}%</div>
+          <div className="text-xs text-slate-400">
+            Precision:{" "}
+            {res.precision === null ? "n/a (nothing flagged)" : `${(res.precision * 100).toFixed(1)}%`}
+          </div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
@@ -204,7 +209,9 @@ export function XgboostLab() {
             ))}
             <path d={prPath} fill="none" stroke={includeLeakage ? "#f43f5e" : "#f59e0b"} strokeWidth={2.5} />
             {/* Current threshold operating point */}
-            <circle cx={sx(res.recall)} cy={sy(res.precision)} r={5.5} fill="#10b981" stroke="#fff" strokeWidth={1.5} />
+            {res.precision !== null && (
+              <circle cx={sx(res.recall)} cy={sy(res.precision)} r={5.5} fill="#10b981" stroke="#fff" strokeWidth={1.5} />
+            )}
             <text x={W / 2} y={H - 1} textAnchor="middle" fill="#94a3b8" fontSize={10}>Recall (Fraud Caught)</text>
           </svg>
 
