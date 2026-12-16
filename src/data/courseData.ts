@@ -607,7 +607,7 @@ q95 = XGBRegressor(objective="reg:quantileerror", quantile_alpha=0.95).fit(X, y)
       businessQuestion:
         "Which incoming transactions should be flagged for step-up review to minimize total dollar loss ($180 per missed fraud vs $8 per false-alarm friction)?",
       dataReality:
-        "5,000 timestamped transactions with a ~2.7% fraud rate, MNAR missing device_trust_score (fraudsters strip device IDs 42% of the time!), a sneaky post-event leakage column (chargeback_review_flag), and Week 4 card-testing concept drift.",
+        "5,000 timestamped transactions with a ~2.7% fraud rate, MNAR missing device_trust_score (fraudsters strip device IDs 38% of the time!), a sneaky post-event leakage column (chargeback_review_flag), and Week 4 card-testing concept drift.",
     },
     codeTabs: [
       {

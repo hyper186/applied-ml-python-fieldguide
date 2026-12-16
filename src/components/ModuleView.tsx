@@ -11,9 +11,10 @@ import { GuideButton } from "./audio/GuideButton";
 import { LiveCaption } from "./audio/LiveCaption";
 import { LAB_GUIDES } from "@/data/labGuides";
 import { KEY_IDEAS } from "@/data/keyIdeas";
-import { AudioPlayer } from "./AudioPlayer";
+import { VisualBriefing } from "./VisualBriefing";
 import { CodeBlock } from "./CodeBlock";
 import { DatasetExplorer } from "./DatasetExplorer";
+import { ConceptFigure, DataSnapshot } from "./visuals/Infographics";
 import { KnowledgeCheck } from "./KnowledgeCheck";
 import { PitfallCard } from "./PitfallCard";
 import { accentBadge } from "./ui";
@@ -131,7 +132,7 @@ export function ModuleView({
 
   const steps: Step[] = useMemo(
     () => [
-      { id: "listen", label: "Listen" },
+      { id: "listen", label: "Watch" },
       { id: "understand", label: "Understand" },
       { id: "lab", label: "Experiment" },
       ...(m.datasetKey ? [{ id: "data", label: "Data" }] : []),
@@ -283,8 +284,8 @@ export function ModuleView({
 
       {/* 1. Listen */}
       <section id="step-listen" className="scroll-mt-32">
-        <StepHeader n={stepNo("listen")} title="Listen to the briefing" blurb="The big idea in under a minute. It keeps playing while you scroll." />
-        <AudioPlayer track={track} />
+        <StepHeader n={stepNo("listen")} title="Watch the briefing" blurb="The big idea in under a minute. The audio keeps playing while you scroll." />
+        <VisualBriefing track={track} />
       </section>
 
       {/* 2. Understand */}
@@ -297,6 +298,7 @@ export function ModuleView({
         />
         <div className="rounded-2xl border border-slate-800 bg-slate-900/45 p-5 sm:p-6 space-y-5">
           <p className="text-lg sm:text-xl font-medium text-white leading-snug">{m.intuition.hook}</p>
+          <ConceptFigure moduleId={m.id} />
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {KEY_IDEAS[m.id].map((idea, i) => (
               <li key={idea.title} className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
@@ -375,7 +377,10 @@ export function ModuleView({
       {m.datasetKey && (
         <section id="step-data" className="scroll-mt-32">
           <StepHeader n={stepNo("data")} title="Meet the messy dataset" blurb="Download it and run the script locally: every landmine below is baked in on purpose." />
-          <DatasetExplorer datasetKey={m.datasetKey} scriptUrl={m.scriptUrl} scriptName={m.scriptName} />
+          <div className="space-y-4">
+            <DataSnapshot datasetKey={m.datasetKey} />
+            <DatasetExplorer datasetKey={m.datasetKey} scriptUrl={m.scriptUrl} scriptName={m.scriptName} />
+          </div>
         </section>
       )}
 

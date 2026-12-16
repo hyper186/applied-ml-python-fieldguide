@@ -24,7 +24,7 @@ import { useHashRoute } from "@/lib/useHashRoute";
 import { useProgress } from "@/lib/useProgress";
 import { AudioProvider, COURSE_PLAYLIST, useAudio } from "./audio/AudioProvider";
 import { MiniPlayer } from "./audio/MiniPlayer";
-import { AudioPlayer } from "./AudioPlayer";
+import { VisualBriefing } from "./VisualBriefing";
 import { ModuleView } from "./ModuleView";
 import { PitfallCard } from "./PitfallCard";
 import { accentBadge, accentBar } from "./ui";
@@ -219,12 +219,14 @@ function CourseShell() {
               {/* Hero */}
               <section className="rounded-3xl border border-slate-800/90 bg-gradient-to-br from-slate-900/95 via-[#0C1322] to-slate-950 p-6 sm:p-10 shadow-2xl shadow-black/40 relative overflow-hidden">
                 <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
-                <div className="relative space-y-5">
+                <div className="relative space-y-6">
+                  <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:items-center">
+                  <div className="space-y-5">
                   <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
                     <Sparkles className="h-3.5 w-3.5" />
                     Pure Python · Messy real-world data · Audio narrated
                   </div>
-                  <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.1]">
+                  <h1 className="text-3xl sm:text-5xl lg:text-4xl font-bold tracking-tight text-white leading-[1.1]">
                     Applied machine learning,{" "}
                     <span className="bg-gradient-to-r from-emerald-400 via-cyan-300 to-sky-400 bg-clip-text text-transparent">the way it really works</span>
                   </h1>
@@ -250,6 +252,9 @@ function CourseShell() {
                       Listen to the course
                     </button>
                   </div>
+                  </div>
+                  <VisualBriefing track={COURSE_PLAYLIST[0]} offerCoursePlaylist />
+                  </div>
                   <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
                     {[
                       { num: `${COURSE_MODULES.length}`, label: "Hands-on modules" },
@@ -266,14 +271,12 @@ function CourseShell() {
                 </div>
               </section>
 
-              <AudioPlayer track={COURSE_PLAYLIST[0]} offerCoursePlaylist />
-
               {/* How it works */}
               <section aria-labelledby="how-title" className="space-y-4">
                 <h2 id="how-title" className="text-xl sm:text-2xl font-bold text-white">How every module works</h2>
                 <ol className="grid grid-cols-2 md:grid-cols-5 gap-3">
                   {[
-                    { icon: Headphones, t: "Listen", d: "A 45-second narrated briefing" },
+                    { icon: Headphones, t: "Watch", d: "A 45-second animated briefing" },
                     { icon: BookOpen, t: "Understand", d: "The idea in plain English" },
                     { icon: FlaskConical, t: "Experiment", d: "Break a live model with bug toggles" },
                     { icon: Code2, t: "Code & data", d: "Run real Python on messy CSVs" },

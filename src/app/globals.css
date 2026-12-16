@@ -77,3 +77,23 @@ input[type="range"]::-webkit-slider-thumb:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Visual briefing scene animations (replay each time a scene mounts) */
+@keyframes vb-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vb-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes vb-draw { to { stroke-dashoffset: 0; } }
+@keyframes vb-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes vb-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.vb-fade-up { animation: vb-fade-up 0.6s ease-out both; }
+.vb-fade { animation: vb-fade 0.8s ease-out both; }
+.vb-pop { animation: vb-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1.25) both; transform-box: fill-box; transform-origin: center; }
+.vb-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: vb-draw 1.4s ease-out both; }
+.vb-grow-x { animation: vb-grow-x 0.9s ease-out both; transform-box: fill-box; transform-origin: left center; }
+.vb-grow-y { animation: vb-grow-y 0.9s ease-out both; transform-box: fill-box; transform-origin: center bottom; }
