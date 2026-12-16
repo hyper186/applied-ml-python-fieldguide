@@ -136,17 +136,17 @@ export function BaselineLab() {
         </label>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Brier Score (lower = better)</div>
+          <div className="text-xs text-slate-400">Brier Score (lower = better)</div>
           <div className={`text-xl font-mono font-bold mt-0.5 ${res.brierScore > 0.16 ? "text-rose-400" : "text-emerald-400"}`}>
             {res.brierScore.toFixed(4)}
           </div>
-          <div className="text-[11px] text-slate-500">Measures probability honesty</div>
+          <div className="text-xs text-slate-400">Measures probability honesty</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Test ROC-AUC</div>
+          <div className="text-xs text-slate-400">Test ROC-AUC</div>
           <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">{res.rocAuc.toFixed(3)}</div>
-          <div className="text-[11px] text-slate-500">MNAR signal adds ~+0.05 AUC</div>
+          <div className="text-xs text-slate-400">MNAR signal adds ~+0.05 AUC</div>
         </div>
       </div>
 

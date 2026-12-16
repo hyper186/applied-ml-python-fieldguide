@@ -98,7 +98,7 @@ export function DatasetExplorer({ datasetKey, scriptUrl, scriptName }: DatasetEx
                   return (
                     <td key={col} className="px-3 py-2 whitespace-nowrap text-slate-300">
                       {isMissing ? (
-                        <span className="rounded bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 text-[10px] text-amber-300">
+                        <span className="rounded bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 text-xs text-amber-300">
                           NaN
                         </span>
                       ) : (
@@ -112,7 +112,7 @@ export function DatasetExplorer({ datasetKey, scriptUrl, scriptName }: DatasetEx
           </tbody>
         </table>
       </div>
-      <div className="px-4 py-2 bg-slate-950/60 border-t border-slate-800/80 text-[11px] text-slate-500 flex items-center justify-between">
+      <div className="px-4 py-2 bg-slate-950/60 border-t border-slate-800/80 text-xs text-slate-400 flex items-center justify-between">
         <span>Showing first {ds.previewRows.length} rows of {ds.rowCount.toLocaleString()}</span>
         <a href="/scripts/requirements.txt" download="requirements.txt" className="text-sky-400 hover:underline">
           Download requirements.txt

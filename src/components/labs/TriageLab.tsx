@@ -115,7 +115,7 @@ export function TriageLab({ onSelectModule }: TriageLabProps) {
 
         <div className="rounded-xl border border-cyan-500/30 bg-slate-950/80 p-4 space-y-3">
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-slate-400">Recommended Model</div>
+            <div className="text-xs uppercase tracking-wider text-slate-400">Recommended Model</div>
             <div className="text-lg font-bold text-slate-100 mt-0.5">{rec.model}</div>
             <div className="text-xs font-mono text-emerald-300 mt-1 break-all">{rec.pythonClass}</div>
           </div>
@@ -169,7 +169,7 @@ export function TriageLab({ onSelectModule }: TriageLabProps) {
                 {isOn ? (
                   <CheckSquare className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                 ) : (
-                  <Square className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
+                  <Square className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
                 )}
                 <span>{item}</span>
               </button>

@@ -1,181 +1,141 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, Volume2, FileText, ChevronDown, ChevronUp } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ChevronDown, ListMusic, Pause, Play, Headphones } from "lucide-react";
+import { COURSE_PLAYLIST, PLAYBACK_RATES, transcriptSegments, useAudio, type Track } from "./audio/AudioProvider";
+import { Scrubber } from "./audio/Scrubber";
 
 interface AudioPlayerProps {
-  src: string;
-  title: string;
-  transcript: string;
-  accentClass?: string;
+  track: Track;
+  /** Show the "play the whole course" option (used on the overview). */
+  offerCoursePlaylist?: boolean;
 }
 
-function fmtTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return "0:00";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
+/**
+ * The audio briefing card. Playback runs through the app-wide player, so it keeps
+ * going (in the docked mini player) when the learner navigates away.
+ */
+export function AudioPlayer({ track, offerCoursePlaylist }: AudioPlayerProps) {
+  const a = useAudio();
+  const [showTranscript, setShowTranscript] = useState(true);
+  const isCurrent = a.track?.id === track.id;
+  const playing = isCurrent && a.playing;
+  const segments = useMemo(() => transcriptSegments(track.transcript), [track.transcript]);
+  const frac = isCurrent && a.duration > 0 ? a.currentTime / a.duration : -1;
+  const activeIdx = frac < 0 ? -1 : segments.findIndex((s) => frac >= s.start && frac < s.end);
+  const totalCourseMin = Math.round(
+    // ~45s per clip; shown as an estimate before metadata loads
+    (COURSE_PLAYLIST.length * 45) / 60
+  );
 
-export function AudioPlayer({ src, title, transcript }: AudioPlayerProps) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [rate, setRate] = useState(1);
-  const [showTranscript, setShowTranscript] = useState(false);
-
-  // Reset when track switches between modules
-  useEffect(() => {
-    const el = audioRef.current;
-    if (!el) return;
-    el.pause();
-    el.currentTime = 0;
-    setPlaying(false);
-    setCurrentTime(0);
-    setDuration(0);
-  }, [src]);
-
-  useEffect(() => {
-    const el = audioRef.current;
-    if (el) el.playbackRate = rate;
-  }, [rate]);
-
-  const togglePlay = async () => {
-    const el = audioRef.current;
-    if (!el) return;
-    if (playing) {
-      el.pause();
-      setPlaying(false);
-    } else {
-      try {
-        await el.play();
-        setPlaying(true);
-      } catch {
-        setPlaying(false);
-      }
-    }
-  };
-
-  const skip = (delta: number) => {
-    const el = audioRef.current;
-    if (!el) return;
-    el.currentTime = Math.max(0, Math.min(duration || 0, el.currentTime + delta));
-  };
-
-  const cycleRate = () => {
-    const next = rate === 1 ? 1.25 : rate === 1.25 ? 1.5 : 1;
-    setRate(next);
-  };
-
-  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const onMain = () => (isCurrent ? a.toggle() : a.play(track));
 
   return (
-    <div className="rounded-2xl border border-slate-800/90 bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-slate-950/90 p-4 sm:p-5 shadow-lg shadow-black/30">
-      <audio
-        ref={audioRef}
-        src={src}
-        preload="metadata"
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onEnded={() => setPlaying(false)}
-      />
-
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        {/* Play / Pause Button */}
+    <section
+      aria-label="Audio briefing"
+      className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/40 via-slate-900/90 to-slate-950 p-4 sm:p-5 shadow-lg shadow-black/30"
+    >
+      <div className="flex items-start gap-4">
         <button
           type="button"
-          onClick={togglePlay}
-          aria-label={playing ? "Pause lecture audio" : "Play lecture audio"}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95 cursor-pointer"
+          onClick={onMain}
+          aria-label={playing ? "Pause audio briefing" : "Play audio briefing"}
+          className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95 cursor-pointer"
         >
-          {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current ml-0.5" />}
+          {playing && <span className="absolute inset-0 rounded-full animate-ping bg-emerald-400/30 motion-reduce:hidden" aria-hidden />}
+          {playing ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current ml-0.5" />}
         </button>
 
-        {/* Track info + scrubber */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <Volume2 className="h-4 w-4 text-emerald-400 shrink-0" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400 shrink-0">
-                ElevenLabs Audio Briefing
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              <Headphones className="h-3.5 w-3.5" />
+              Audio briefing
+            </span>
+            {playing && (
+              <span className="inline-flex items-end gap-0.5 h-3" aria-hidden>
+                {[0, 180, 340].map((d) => (
+                  <span key={d} className="eq-bar w-0.5 h-full bg-emerald-400 rounded-full" style={{ animationDelay: `${d}ms` }} />
+                ))}
               </span>
-              {playing && (
-                <span className="inline-flex items-end gap-0.5 h-3 ml-1" aria-hidden>
-                  <span className="eq-bar w-0.5 h-full bg-emerald-400 rounded-full" style={{ animationDelay: "0ms" }} />
-                  <span className="eq-bar w-0.5 h-full bg-emerald-400 rounded-full" style={{ animationDelay: "180ms" }} />
-                  <span className="eq-bar w-0.5 h-full bg-emerald-400 rounded-full" style={{ animationDelay: "340ms" }} />
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => skip(-10)}
-                title="Rewind 10s"
-                className="rounded-md px-1.5 py-0.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition cursor-pointer inline-flex items-center gap-1"
-              >
-                <RotateCcw className="h-3 w-3" /> 10s
-              </button>
-              <button
-                type="button"
-                onClick={cycleRate}
-                title="Playback speed"
-                className="rounded-md border border-slate-700/80 bg-slate-800/70 px-2 py-0.5 text-xs font-mono text-slate-200 hover:border-emerald-500/50 transition cursor-pointer"
-              >
-                {rate}x
-              </button>
-            </div>
+            )}
+            <span className="text-xs text-slate-400">Narrated by ElevenLabs</span>
           </div>
+          <h3 className="text-base sm:text-lg font-semibold text-white leading-snug">{track.title}</h3>
 
-          <p className="text-sm font-medium text-slate-100 truncate mb-2">{title}</p>
-
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-slate-400 w-9 shrink-0">{fmtTime(currentTime)}</span>
-            <div className="relative flex-1 flex items-center">
-              <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-[width] duration-150"
-                  style={{ width: `${progress}%` }}
-                />
+          {isCurrent ? (
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <Scrubber currentTime={a.currentTime} duration={a.duration} onSeek={a.seek} label="Seek audio briefing" />
               </div>
-              <input
-                type="range"
-                min={0}
-                max={duration || 100}
-                step={0.1}
-                value={currentTime}
-                aria-label="Audio progress"
-                onChange={(e) => {
-                  const t = Number(e.target.value);
-                  if (audioRef.current) audioRef.current.currentTime = t;
-                  setCurrentTime(t);
-                }}
-                className="absolute inset-0 w-full opacity-0 cursor-pointer"
-              />
+              <button
+                type="button"
+                onClick={() => a.setRate(PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(a.rate) + 1) % PLAYBACK_RATES.length])}
+                aria-label={`Playback speed ${a.rate}x`}
+                className="w-12 rounded-md border border-slate-700 bg-slate-800/80 py-1 text-xs font-mono text-slate-200 hover:border-emerald-500/60 cursor-pointer"
+              >
+                {a.rate}x
+              </button>
             </div>
-            <span className="text-xs font-mono text-slate-400 w-9 text-right shrink-0">{fmtTime(duration)}</span>
-          </div>
+          ) : (
+            <p className="text-sm text-slate-400">
+              About 45 seconds. Keeps playing in the bottom bar while you explore.
+            </p>
+          )}
+
+          {offerCoursePlaylist && (
+            <button
+              type="button"
+              onClick={() => a.playCourse(0)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-emerald-500/60 hover:text-white transition cursor-pointer"
+            >
+              <ListMusic className="h-3.5 w-3.5 text-emerald-400" />
+              Listen to the whole course (~{totalCourseMin} min, all {COURSE_PLAYLIST.length} briefings)
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Expandable transcript */}
-      <div className="mt-3 pt-3 border-t border-slate-800/70">
+      <div className="mt-4 pt-3 border-t border-slate-800/70">
         <button
           type="button"
           onClick={() => setShowTranscript((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer"
+          aria-expanded={showTranscript}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
         >
-          <FileText className="h-3.5 w-3.5" />
-          {showTranscript ? "Hide spoken transcript" : "Read spoken transcript"}
-          {showTranscript ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          <ChevronDown className={`h-3.5 w-3.5 transition ${showTranscript ? "" : "-rotate-90"}`} />
+          {showTranscript ? "Hide transcript" : "Show transcript"}
+          <span className="font-normal text-slate-400">· click any sentence to jump there</span>
         </button>
         {showTranscript && (
-          <p className="mt-2.5 text-sm leading-relaxed text-slate-300 bg-slate-950/60 rounded-xl p-3.5 border border-slate-800/70">
-            {transcript}
+          <p className="mt-2.5 text-sm leading-7 text-slate-300">
+            {segments.map((s, i) => (
+              <React.Fragment key={i}>
+                {/* A span (not a <button>) so sentences flow inline like a paragraph */}
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-current={i === activeIdx ? "true" : undefined}
+                  onClick={() => a.play(track, s.start)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      a.play(track, s.start);
+                    }
+                  }}
+                  className={`rounded px-0.5 -mx-0.5 box-decoration-clone transition-colors cursor-pointer ${
+                    i === activeIdx
+                      ? "bg-emerald-500/20 text-white"
+                      : "hover:bg-slate-800/80 hover:text-slate-100"
+                  }`}
+                >
+                  {s.text}
+                </span>{" "}
+              </React.Fragment>
+            ))}
           </p>
         )}
       </div>
-    </div>
+    </section>
   );
 }

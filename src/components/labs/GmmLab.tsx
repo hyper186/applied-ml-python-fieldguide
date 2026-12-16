@@ -114,7 +114,7 @@ export function GmmLab() {
       {/* Controls & Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400 mb-1.5">Components (n_components)</div>
+          <div className="text-xs text-slate-400 mb-1.5">Components (n_components)</div>
           <div className="flex gap-1.5">
             {[2, 3, 4, 5].map((n) => (
               <button
@@ -134,19 +134,19 @@ export function GmmLab() {
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">BIC Score (lower = better)</div>
+          <div className="text-xs text-slate-400">BIC Score (lower = better)</div>
           <div className="text-xl font-mono font-bold text-violet-300 mt-0.5">{res.bic.toFixed(1)}</div>
-          <div className="text-[11px] text-slate-500">Optimal clean data: K=3, full</div>
+          <div className="text-xs text-slate-400">Optimal clean data: K=3, full</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Borderline Users (&lt;72% prob)</div>
+          <div className="text-xs text-slate-400">Borderline Users (&lt;72% prob)</div>
           <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">{res.borderlinePct.toFixed(1)}%</div>
-          <div className="text-[11px] text-slate-500">Soft probabilities reveal overlap</div>
+          <div className="text-xs text-slate-400">Soft probabilities reveal overlap</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Component Health</div>
+          <div className="text-xs text-slate-400">Component Health</div>
           <div
             className={`text-sm font-mono font-bold mt-1 ${
               res.collapsedCluster ? "text-rose-400" : "text-emerald-400"
@@ -154,7 +154,7 @@ export function GmmLab() {
           >
             {res.collapsedCluster ? "HIJACKED (<8% weight!)" : "Balanced Segments"}
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-xs text-slate-400">
             Min weight: {(Math.min(...res.ellipses.map((e) => e.weight)) * 100).toFixed(1)}%
           </div>
         </div>

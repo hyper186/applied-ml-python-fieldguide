@@ -151,35 +151,35 @@ export function XgboostLab() {
       {/* Metric Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">PR-AUC (Honest Metric)</div>
+          <div className="text-xs text-slate-400">PR-AUC (Honest Metric)</div>
           <div className={`text-xl font-mono font-bold mt-0.5 ${includeLeakage ? "text-rose-400" : "text-emerald-400"}`}>
             {res.prAuc.toFixed(3)}
           </div>
-          <div className="text-[11px] text-slate-500">ROC-AUC: {res.rocAuc.toFixed(3)}</div>
+          <div className="text-xs text-slate-400">ROC-AUC: {res.rocAuc.toFixed(3)}</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Raw Accuracy (Trap!)</div>
+          <div className="text-xs text-slate-400">Raw Accuracy (Trap!)</div>
           <div className="text-xl font-mono font-bold text-slate-300 mt-0.5">
             {(res.accuracy * 100).toFixed(1)}%
           </div>
-          <div className="text-[11px] text-slate-500">All-zero dummy: {(res.naiveAllZeroAccuracy * 100).toFixed(1)}%</div>
+          <div className="text-xs text-slate-400">All-zero dummy: {(res.naiveAllZeroAccuracy * 100).toFixed(1)}%</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Fraud Caught (Recall)</div>
+          <div className="text-xs text-slate-400">Fraud Caught (Recall)</div>
           <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">
             {(res.recall * 100).toFixed(1)}%
           </div>
-          <div className="text-[11px] text-slate-500">Precision: {(res.precision * 100).toFixed(1)}%</div>
+          <div className="text-xs text-slate-400">Precision: {(res.precision * 100).toFixed(1)}%</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Total Dollar Cost (1,000 tx)</div>
+          <div className="text-xs text-slate-400">Total Dollar Cost (1,000 tx)</div>
           <div className={`text-xl font-mono font-bold mt-0.5 ${res.totalDollarCost > 1600 ? "text-rose-400" : "text-amber-300"}`}>
             ${res.totalDollarCost.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-500">FN&times;$180 + FP&times;$8</div>
+          <div className="text-xs text-slate-400">FN&times;$180 + FP&times;$8</div>
         </div>
       </div>
 
@@ -212,19 +212,19 @@ export function XgboostLab() {
           <div className="grid grid-cols-2 gap-2 text-xs font-mono">
             <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-2">
               <div className="text-emerald-300 font-bold">TP = {res.tp}</div>
-              <div className="text-[10px] text-slate-400">Fraud caught</div>
+              <div className="text-xs text-slate-400">Fraud caught</div>
             </div>
             <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-2">
               <div className="text-amber-300 font-bold">FP = {res.fp} (${res.fp * 8})</div>
-              <div className="text-[10px] text-slate-400">False alarms</div>
+              <div className="text-xs text-slate-400">False alarms</div>
             </div>
             <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-2">
               <div className="text-rose-300 font-bold">FN = {res.fn} (${res.fn * 180})</div>
-              <div className="text-[10px] text-slate-400">Missed fraud!</div>
+              <div className="text-xs text-slate-400">Missed fraud!</div>
             </div>
             <div className="rounded-lg bg-slate-900 border border-slate-800 p-2">
               <div className="text-slate-300 font-bold">TN = {res.tn}</div>
-              <div className="text-[10px] text-slate-400">Legit approved</div>
+              <div className="text-xs text-slate-400">Legit approved</div>
             </div>
           </div>
         </div>
@@ -233,7 +233,7 @@ export function XgboostLab() {
         <div className="rounded-xl border border-slate-800 bg-[#070B12] p-3.5 space-y-3">
           <div>
             <div className="text-xs font-semibold text-slate-300">Feature Importance: Raw Tree Gain vs Out-of-Sample Permutation</div>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-400 mt-0.5">
               Notice how noisy high-cardinality IDs get inflated by raw Gain, while Permutation exposes what truly helps on Test!
             </p>
           </div>
@@ -265,7 +265,7 @@ export function XgboostLab() {
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-4 text-[11px] text-slate-400 pt-1">
+          <div className="flex items-center gap-4 text-xs text-slate-400 pt-1">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-slate-500" /> Training Gain
             </span>

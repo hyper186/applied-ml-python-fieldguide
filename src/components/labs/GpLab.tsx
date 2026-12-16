@@ -139,7 +139,7 @@ export function GpLab() {
         </label>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400 mb-1.5">Kernel Family</div>
+          <div className="text-xs text-slate-400 mb-1.5">Kernel Family</div>
           <div className="flex gap-1.5">
             {(["matern32", "rbf"] as const).map((kt) => (
               <button
@@ -159,19 +159,19 @@ export function GpLab() {
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">In-Domain RMSE vs Truth</div>
+          <div className="text-xs text-slate-400">In-Domain RMSE vs Truth</div>
           <div className={`text-xl font-mono font-bold mt-0.5 ${res.rmseClean > 2.2 ? "text-rose-400" : "text-emerald-300"}`}>
             {res.rmseClean.toFixed(2)} kW
           </div>
-          <div className="text-[11px] text-slate-500">Lower = closer to true curve</div>
+          <div className="text-xs text-slate-400">Lower = closer to true curve</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">22–29°C Gap Avg ±1.96σ</div>
+          <div className="text-xs text-slate-400">22–29°C Gap Avg ±1.96σ</div>
           <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">
             ±{(res.avgGapUncertainty * 1.96).toFixed(2)} kW
           </div>
-          <div className="text-[11px] text-slate-500">Auto-widens in blind spots</div>
+          <div className="text-xs text-slate-400">Auto-widens in blind spots</div>
         </div>
       </div>
 

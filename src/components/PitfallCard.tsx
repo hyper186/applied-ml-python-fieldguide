@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AlertOctagon, CheckCircle2, ShieldAlert, Wrench } from "lucide-react";
 import type { PitfallItem } from "@/data/courseData";
 import { CodeBlock } from "./CodeBlock";
+import { ReadAloudButton } from "./audio/ReadAloudButton";
 
 interface PitfallCardProps {
   pitfall: PitfallItem;
@@ -33,22 +34,29 @@ export function PitfallCard({ pitfall, mastered, onToggleMastered }: PitfallCard
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeStyle}`}>
+            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeStyle}`}>
               <AlertOctagon className="h-3 w-3" />
               {pitfall.severity}
             </span>
             {mastered && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" /> Reviewed
               </span>
             )}
           </div>
-          <h4 className="text-base sm:text-lg font-semibold text-slate-100">{pitfall.title}</h4>
+          <h3 className="text-base sm:text-lg font-semibold text-slate-100">{pitfall.title}</h3>
         </div>
 
+        <div className="flex shrink-0 items-center gap-2">
+        <ReadAloudButton
+          id={`pitfall-${pitfall.id}`}
+          text={`${pitfall.title}. What you'll see: ${pitfall.symptom} Why it breaks: ${pitfall.whyItHappens} Sanity check: ${pitfall.sanityCheck}`}
+          label="Listen"
+        />
         <button
           type="button"
           onClick={() => onToggleMastered(pitfall.id)}
+          aria-pressed={mastered}
           className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium border transition cursor-pointer ${
             mastered
               ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
@@ -56,8 +64,9 @@ export function PitfallCard({ pitfall, mastered, onToggleMastered }: PitfallCard
           }`}
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
-          {mastered ? "Marked Gotcha" : "Mark Reviewed"}
+          {mastered ? "Reviewed" : "Mark reviewed"}
         </button>
+        </div>
       </div>
 
       {/* Symptom & Root Cause */}

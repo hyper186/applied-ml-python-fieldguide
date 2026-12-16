@@ -90,7 +90,7 @@ function highlightPythonLine(line: string): React.ReactNode[] {
 
   if (commentPart) {
     nodes.push(
-      <span key="comment" className="text-slate-500 italic">
+      <span key="comment" className="text-slate-400 italic">
         {commentPart}
       </span>
     );
@@ -128,7 +128,7 @@ export function CodeBlock({ code, filename, badge, tone = "default" }: CodeBlock
           <span className="text-xs font-mono text-slate-300 truncate">{filename ?? "python"}</span>
           {badge && (
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                 tone === "broken"
                   ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                   : tone === "fixed"
@@ -163,7 +163,7 @@ export function CodeBlock({ code, filename, badge, tone = "default" }: CodeBlock
         <pre className="m-0">
           {lines.map((line, idx) => (
             <div key={idx} className="flex">
-              <span className="select-none w-8 shrink-0 pr-3 text-right text-slate-600 text-[11px]">
+              <span className="select-none w-8 shrink-0 pr-3 text-right text-slate-600 text-xs">
                 {idx + 1}
               </span>
               <code className="whitespace-pre">{highlightPythonLine(line)}</code>

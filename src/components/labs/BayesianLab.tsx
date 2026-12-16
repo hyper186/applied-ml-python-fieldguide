@@ -173,7 +173,7 @@ export function BayesianLab() {
       {/* Live Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">P(Variant &gt; Control)</div>
+          <div className="text-xs text-slate-400">P(Variant &gt; Control)</div>
           <div
             className={`text-xl font-mono font-bold mt-0.5 ${
               res.probVariantBeatsControl >= 0.95 ? "text-emerald-400" : "text-amber-300"
@@ -181,33 +181,33 @@ export function BayesianLab() {
           >
             {(res.probVariantBeatsControl * 100).toFixed(1)}%
           </div>
-          <div className="text-[11px] text-slate-500">Ship target: &ge; 95%</div>
+          <div className="text-xs text-slate-400">Ship target: &ge; 95%</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Expected Loss (if wrong)</div>
+          <div className="text-xs text-slate-400">Expected Loss (if wrong)</div>
           <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">
             {(res.expectedLoss * 100).toFixed(3)}%
           </div>
-          <div className="text-[11px] text-slate-500">Tolerance: &lt; 0.200%</div>
+          <div className="text-xs text-slate-400">Tolerance: &lt; 0.200%</div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Control Posterior Mean</div>
+          <div className="text-xs text-slate-400">Control Posterior Mean</div>
           <div className="text-xl font-mono font-bold text-slate-200 mt-0.5">
             {(res.controlMean * 100).toFixed(2)}%
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-xs text-slate-400">
             Observed: {(res.observedControlRate * 100).toFixed(1)}% ({res.kControl}/{res.nPerArm})
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Variant Posterior Mean</div>
+          <div className="text-xs text-slate-400">Variant Posterior Mean</div>
           <div className="text-xl font-mono font-bold text-emerald-300 mt-0.5">
             {(res.variantMean * 100).toFixed(2)}%
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-xs text-slate-400">
             Observed: {(res.observedVariantRate * 100).toFixed(1)}% ({res.kVariant}/{res.nPerArm})
           </div>
         </div>
