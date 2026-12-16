@@ -206,11 +206,13 @@ def gen_gp_sensors():
     rogue_count = 0
 
     def true_power_kw(temp_c, load_pct):
-        # Smooth nonlinear HVAC + thermal load curve
+        # Nonlinear HVAC + thermal load curve, plus a shorter compressor-staging
+        # ripple: the kind of local structure a sensor blind spot can hide.
         return (
             18.5
             + 0.045 * (temp_c - 18.0) ** 2
             + 2.8 * math.sin((temp_c - 5.0) / 6.5)
+            + 2.5 * math.sin(temp_c / 1.5)
             + 0.14 * load_pct
         )
 
@@ -270,8 +272,10 @@ def gen_xgboost_fraud():
     fraud_count = 0
     missing_device = 0
 
-    for i in range(2500):
-        dt = start + datetime.timedelta(minutes=i * 17 + rng.randint(0, 12))
+    # 5,000 rows over the same ~30-day window: enough fraud in the time-based
+    # val/test slices to tune a threshold and estimate PR-AUC with some stability.
+    for i in range(5000):
+        dt = start + datetime.timedelta(minutes=i * 8.5 + rng.randint(0, 6))
         day_num = (dt - start).days
         cat = rng.choices(categories, weights=[0.28, 0.16, 0.12, 0.15, 0.19, 0.10])[0]
         acct_age = max(1, int(math.exp(rng.gauss(5.1, 1.3))))
@@ -280,7 +284,7 @@ def gen_xgboost_fraud():
         amt = round(math.exp(rng.gauss(3.85 if cat != "electronics" else 5.1, 0.95)), 2)
 
         # Log-odds of true fraud (~2.6% overall), with drift in last week (small-amount card testing)
-        logit = -5.6
+        logit = -4.55
         if amt > 450:
             logit += 1.65
         if day_num >= 21 and amt < 25 and tx_1h >= 4:

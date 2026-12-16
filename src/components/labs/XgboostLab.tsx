@@ -41,7 +41,7 @@ export function XgboostLab() {
     randomSplit &&
       "RANDOM SHUFFLE SPLIT: Mixing Week 4 into training artificially hides concept drift from card-testing micro-transactions — giving you fake confidence before production!",
     maxDepth > 6 &&
-      `max_depth=${maxDepth} overfits noisy splits on a 2.6% fraud class — notice out-of-sample Precision/Recall degrade!`,
+      `max_depth=${maxDepth} overfits noisy splits on a ~2.7% fraud class — notice out-of-sample Precision/Recall degrade!`,
     threshold >= 0.85 &&
       `Threshold ${threshold.toFixed(2)} gives ${(res.accuracy * 100).toFixed(1)}% raw accuracy (Accuracy Paradox!) while missing almost ALL fraud (${res.fn} missed = $${(res.fn * 180).toLocaleString()} lost)!`,
   ].filter(Boolean) as string[];
@@ -175,7 +175,7 @@ export function XgboostLab() {
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-[11px] text-slate-400">Total Dollar Cost (500 tx)</div>
+          <div className="text-[11px] text-slate-400">Total Dollar Cost (1,000 tx)</div>
           <div className={`text-xl font-mono font-bold mt-0.5 ${res.totalDollarCost > 1600 ? "text-rose-400" : "text-amber-300"}`}>
             ${res.totalDollarCost.toLocaleString()}
           </div>

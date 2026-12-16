@@ -275,7 +275,7 @@ if (n_per_arm >= 400 and days_elapsed >= 7
       {
         label: "1. Isolate Whales & Log-Scale",
         filename: "01_prep_gmm.py",
-        takeaway: "GMM assumes each cluster looks roughly Gaussian. Log-transform heavy-tailed money columns and separate extreme 99th-percentile whales first!",
+        takeaway: "GMM assumes each cluster looks roughly Gaussian. Fence off extreme whales first, jitter integer counts so their spikes don't become fake clusters, and log-transform heavy tails.",
         code: `import numpy as np
 import pandas as pd
 from sklearn.impute import SimpleImputer
@@ -283,17 +283,25 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, RobustScaler
 
 df = pd.read_csv("gmm_customer_segments.csv")
-cols = ["monthly_spend_usd", "sessions_per_month", "avg_session_min", "days_since_last_order"]
+cols = ["monthly_spend_usd", "sessions_per_month", "avg_session_min",
+        "support_tickets_90d", "days_since_last_order"]
 X = df[cols].copy()
 
-# 1. Separate top 3% extreme whale/scraper accounts BEFORE fitting Gaussians
-whale_mask = X["monthly_spend_usd"] > X["monthly_spend_usd"].quantile(0.97)
-X_core = X.loc[~whale_mask].values
+# 1. Fence off whale/scraper accounts BEFORE fitting Gaussians (robust IQR rule)
+q1, q3 = X["sessions_per_month"].quantile([0.25, 0.75])
+whale_mask = X["sessions_per_month"] > q3 + 3.0 * (q3 - q1)
+X_core = X.loc[~whale_mask].copy()
 
-# 2. Impute missing SDK rows, log1p skewed columns, and scale robustly
+# 2. Dequantize integer counts: most customers have EXACTLY 0 tickets, and GMM
+#    will waste components fitting those spikes. U(0,1) jitter smooths them out.
+rng = np.random.default_rng(0)
+for c in ["sessions_per_month", "support_tickets_90d", "days_since_last_order"]:
+    X_core[c] = X_core[c] + rng.uniform(0.0, 1.0, len(X_core))
+
+# 3. Impute missing SDK rows, log1p skewed columns, and scale robustly
 def log_skewed(arr):
     out = arr.copy()
-    for idx in [0, 1, 3]:  # spend, sessions, recency
+    for idx in [0, 1, 3, 4]:  # spend, sessions, tickets, recency
         out[:, idx] = np.log1p(np.maximum(0.0, out[:, idx]))
     return out
 
@@ -302,12 +310,12 @@ prep = Pipeline([
     ("log", FunctionTransformer(log_skewed)),
     ("scale", RobustScaler()),
 ])
-X_ready = prep.fit_transform(X_core)`,
+X_ready = prep.fit_transform(X_core.values)`,
       },
       {
         label: "2. Fit & Pick K with BIC",
         filename: "02_fit_bic.py",
-        takeaway: "Use BIC (Bayesian Information Criterion) to penalize extra complexity, and set n_init=10 so EM doesn't get trapped in a bad random start.",
+        takeaway: "Use BIC (Bayesian Information Criterion) to penalize extra complexity, set n_init=10 so EM doesn't get trapped in a bad random start, and prefer the simplest K when BIC gaps are under ~10.",
         code: `from sklearn.mixture import GaussianMixture
 
 results = []
@@ -323,8 +331,11 @@ for cov in ["spherical", "diag", "full"]:
         gmm.fit(X_ready)
         results.append((gmm.bic(X_ready), k, cov, gmm))
 
-best_bic, best_k, best_cov, best_gmm = min(results, key=lambda r: r[0])
-print(f"Winner: K={best_k}, covariance_type='{best_cov}', BIC={best_bic:,.1f}")`,
+lowest = min(r[0] for r in results)
+# A BIC gap under ~10 isn't strong evidence for extra clusters: keep the simplest K
+contenders = [r for r in results if r[0] - lowest < 10.0]
+best_bic, best_k, best_cov, best_gmm = min(contenders, key=lambda r: (r[1], r[0]))
+print(f"Winner: K={best_k}, covariance_type='{best_cov}', BIC={best_bic:,.1f}")  # K=3, full`,
       },
       {
         label: "3. Soft Probabilities & Profile",
@@ -355,9 +366,9 @@ print(core_df.groupby("cluster")[cols].median().round(1))`,
         brokenCode: `# BAD: Feeding raw $12,000 whale/bot accounts straight into GMM
 gmm = GaussianMixture(n_components=3, random_state=42)
 gmm.fit(X_raw_imputed)`,
-        fixedCode: `# GOOD: Isolate extreme tails first (e.g. >97th percentile or IsolationForest)
-cap = df["monthly_spend_usd"].quantile(0.97)
-core_mask = df["monthly_spend_usd"] <= cap
+        fixedCode: `# GOOD: Isolate extreme tails first (robust IQR fence, or IsolationForest)
+q1, q3 = df["sessions_per_month"].quantile([0.25, 0.75])
+core_mask = df["sessions_per_month"] <= q3 + 3.0 * (q3 - q1)
 gmm.fit(prep.fit_transform(df.loc[core_mask, cols]))
 # Handle extreme whales in a dedicated VIP / fraud audit segment!`,
         sanityCheck:
@@ -450,9 +461,12 @@ import pandas as pd
 
 df = pd.read_csv("gp_sensor_telemetry.csv")
 
-# Catch isolated rogue spikes via robust MAD on a rough quadratic trend
-trend = np.poly1d(np.polyfit(df["ambient_temp_c"], df["power_kw"], deg=2))
-residuals = df["power_kw"] - trend(df["ambient_temp_c"])
+# Catch isolated rogue spikes via robust MAD on a rough trend.
+# Detrend on EVERY known driver (temp curve AND load), or real load swings hide spikes.
+t, load = df["ambient_temp_c"].values, df["load_pct"].values
+A = np.column_stack([np.ones_like(t), t, t**2, load])
+beta, *_ = np.linalg.lstsq(A, df["power_kw"].values, rcond=None)
+residuals = df["power_kw"].values - A @ beta
 mad = 1.4826 * np.median(np.abs(residuals - np.median(residuals)))
 
 is_spike = np.abs(residuals) > 4.0 * mad
@@ -593,7 +607,7 @@ q95 = XGBRegressor(objective="reg:quantileerror", quantile_alpha=0.95).fit(X, y)
       businessQuestion:
         "Which incoming transactions should be flagged for step-up review to minimize total dollar loss ($180 per missed fraud vs $8 per false-alarm friction)?",
       dataReality:
-        "2,500 timestamped transactions with 2.6% fraud rate, MNAR missing device_trust_score (fraudsters strip device IDs 42% of the time!), a sneaky post-event leakage column (chargeback_review_flag), and Week 4 card-testing concept drift.",
+        "5,000 timestamped transactions with a ~2.7% fraud rate, MNAR missing device_trust_score (fraudsters strip device IDs 42% of the time!), a sneaky post-event leakage column (chargeback_review_flag), and Week 4 card-testing concept drift.",
     },
     codeTabs: [
       {
@@ -645,7 +659,7 @@ model = XGBClassifier(
     subsample=0.8,
     colsample_bytree=0.8,
     min_child_weight=5,
-    scale_pos_weight=neg_to_pos,  # Balance gradient weight for rare ~2.6% fraud
+    scale_pos_weight=neg_to_pos,  # Balance gradient weight for rare ~2.7% fraud
     eval_metric="aucpr",          # Precision-Recall AUC beats accuracy on rare events
     early_stopping_rounds=30,
     random_state=42,
@@ -704,9 +718,9 @@ X = df[AT_CHECKOUT_FEATURES]`,
         title: "The Accuracy Paradox on Imbalanced Data",
         severity: "Production Trap",
         symptom:
-          "Your team celebrates '97.4% accuracy' — while the model catches literally zero fraudulent transactions.",
+          "Your team celebrates '97.3% accuracy' — while the model catches literally zero fraudulent transactions.",
         whyItHappens:
-          "When only 2.6% of rows are positive, a dumb classifier that outputs 0 every single time scores 97.4% accuracy! Even ROC-AUC can look deceptively rosy (~0.90) while Precision is terrible.",
+          "When only ~2.7% of rows are positive, a dumb classifier that outputs 0 every single time scores 97.3% accuracy! Even ROC-AUC can look deceptively rosy (~0.90) while Precision is terrible.",
         brokenCode: `# BAD: Checking accuracy at default 0.50 threshold
 from sklearn.metrics import accuracy_score
 print("Accuracy:", accuracy_score(y_test, model.predict(X_test)))  # 0.974!`,
