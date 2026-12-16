@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, Bug, Sparkles } from "lucide-react";
 import { runXgboostLab } from "@/lib/mlMath";
+import { BugSwitches, Feedback, LabFrame, Metric, type FeedbackItem } from "./LabKit";
+
+const DEFAULTS = { threshold: 0.42, maxDepth: 4 };
 
 export function XgboostLab() {
   const [threshold, setThreshold] = useState(0.42);
@@ -20,6 +22,17 @@ export function XgboostLab() {
       }),
     [threshold, maxDepth, includeLeakage, randomSplit]
   );
+  const clean = useMemo(
+    () => runXgboostLab({ ...DEFAULTS, includeLeakage: false, randomSplitInsteadOfTime: false }),
+    []
+  );
+  const dirty = includeLeakage || randomSplit || threshold !== DEFAULTS.threshold || maxDepth !== DEFAULTS.maxDepth;
+  const reset = () => {
+    setThreshold(DEFAULTS.threshold);
+    setMaxDepth(DEFAULTS.maxDepth);
+    setIncludeLeakage(false);
+    setRandomSplit(false);
+  };
 
   // SVG PR curve
   const W = 360;
@@ -35,83 +48,50 @@ export function XgboostLab() {
     .map((pt, i) => `${i === 0 ? "M" : "L"} ${sx(pt.recall).toFixed(1)} ${sy(pt.precision).toFixed(1)}`)
     .join(" ");
 
-  const alerts = [
-    includeLeakage &&
-      "TARGET LEAKAGE ACTIVE: `chargeback_review_flag` shoots PR-AUC up toward 0.99 — and hogs 71% of importance. In real-time checkout, that column is ALWAYS 0 and the model completely collapses!",
-    randomSplit &&
-      "RANDOM SHUFFLE SPLIT: Mixing Week 4 into training artificially hides concept drift from card-testing micro-transactions — giving you fake confidence before production!",
-    maxDepth > 6 &&
-      `max_depth=${maxDepth} overfits noisy splits on a ~2.7% fraud class: PR-AUC and ROC-AUC on the held-out test set fall steadily as depth grows, and the dollar cost climbs.`,
-    res.tp + res.fp === 0 &&
-      `Threshold ${threshold.toFixed(2)} flags no transactions at all, so precision is undefined (0 / 0) and every fraud is missed.`,
-    threshold >= 0.85 &&
-      `Threshold ${threshold.toFixed(2)} gives ${(res.accuracy * 100).toFixed(1)}% raw accuracy (Accuracy Paradox!) while missing almost ALL fraud (${res.fn} missed = $${(res.fn * 180).toLocaleString()} lost)!`,
-  ].filter(Boolean) as string[];
+  const flaggedNothing = res.tp + res.fp === 0;
+  const saved = clean.totalDollarCost - res.totalDollarCost;
+  const feedback: FeedbackItem[] = [
+    includeLeakage && {
+      title: "A leaked column faked perfection",
+      text: "chargeback_review_flag is only filled in after the fact. At checkout it's always 0, so this score would collapse in production.",
+    },
+    randomSplit && {
+      title: "Shuffling hid the drift",
+      text: "Mixing later weeks into training hides new fraud patterns, so the test score looks better than reality.",
+    },
+    maxDepth > 6 && {
+      title: "Trees are memorizing noise",
+      text: `At max_depth ${maxDepth}, test scores fall and the cost climbs. Stay at 6 or below.`,
+    },
+    flaggedNothing && {
+      title: "Nothing gets flagged",
+      text: `At threshold ${threshold.toFixed(2)} every fraud slips through and precision can't be calculated (0 ÷ 0).`,
+    },
+    !flaggedNothing && threshold >= 0.85 && {
+      title: "The accuracy trap",
+      text: `Accuracy is ${(res.accuracy * 100).toFixed(1)}%, yet ${res.fn} of ${res.tp + res.fn} frauds slip through, costing $${(res.fn * 180).toLocaleString()}.`,
+    },
+    !includeLeakage && !randomSplit && maxDepth <= 6 && saved > 0 && {
+      tone: "good" as const,
+      title: "Cheaper threshold found",
+      text: `This setting saves $${saved.toLocaleString()} per 1,000 transactions compared with the default.`,
+    },
+    !includeLeakage && !randomSplit && maxDepth <= 6 && !flaggedNothing && threshold < 0.85 && saved < 0 && {
+      title: "This setting costs more",
+      text: `$${(-saved).toLocaleString()} more than the default. A missed fraud costs 22 times a false alarm, so find the sweet spot.`,
+    },
+  ].filter(Boolean) as FeedbackItem[];
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/65 p-5 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Interactive Lab: Imbalanced Fraud Detection &amp; Leakage Simulator
-          </div>
-          <h3 className="text-lg font-semibold text-slate-100 mt-0.5">
-            Tune Thresholds by Dollar Cost ($180 Missed Fraud vs $8 False Alarm)
-          </h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setThreshold(0.42);
-            setMaxDepth(4);
-            setIncludeLeakage(false);
-            setRandomSplit(false);
-          }}
-          className="self-start sm:self-auto rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500 transition cursor-pointer"
-        >
-          Reset Clean State
-        </button>
-      </div>
-
-      {/* Bug Toggles */}
-      <div className="rounded-xl border border-rose-500/25 bg-rose-950/15 p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-300 mb-2.5">
-          <Bug className="h-3.5 w-3.5" />
-          Break the Fraud Pipeline (Real-World Pitfall Toggles)
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setIncludeLeakage((v) => !v)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-              includeLeakage
-                ? "bg-rose-500/25 border-rose-400 text-rose-100"
-                : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"
-            }`}
-          >
-            {includeLeakage ? "● ACTIVE: " : "+ "}Leave Target Leakage Column In
-          </button>
-          <button
-            type="button"
-            onClick={() => setRandomSplit((v) => !v)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-              randomSplit
-                ? "bg-rose-500/25 border-rose-400 text-rose-100"
-                : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"
-            }`}
-          >
-            {randomSplit ? "● ACTIVE: " : "+ "}Use Random Shuffle Split (Hide Drift)
-          </button>
-          <button
-            type="button"
-            onClick={() => setThreshold(0.92)}
-            className="rounded-lg px-3 py-1.5 text-xs font-semibold border bg-slate-900/80 border-slate-700 text-amber-300 hover:border-amber-400 transition cursor-pointer"
-          >
-            Trigger Accuracy Paradox (t=0.92)
-          </button>
-        </div>
-      </div>
+    <LabFrame accent="amber" title="Catch the most fraud for the least money" dirty={dirty} onReset={reset}>
+      <p className="-mt-2 text-sm text-slate-400">A missed fraud costs $180. A false alarm costs $8.</p>
+      <BugSwitches
+        items={[
+          { label: "Leave the leaked column in", active: includeLeakage, onToggle: () => setIncludeLeakage((v) => !v) },
+          { label: "Shuffle instead of time split", active: randomSplit, onToggle: () => setRandomSplit((v) => !v) },
+          { label: "Accuracy trap (threshold 0.92)", active: threshold === 0.92, onToggle: () => setThreshold((t) => (t === 0.92 ? DEFAULTS.threshold : 0.92)) },
+        ]}
+      />
 
       {/* Sliders */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -150,43 +130,17 @@ export function XgboostLab() {
         </label>
       </div>
 
-      {/* Metric Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">PR-AUC (Honest Metric)</div>
-          <div className={`text-xl font-mono font-bold mt-0.5 ${includeLeakage ? "text-rose-400" : "text-emerald-400"}`}>
-            {res.prAuc.toFixed(3)}
-          </div>
-          <div className="text-xs text-slate-400">ROC-AUC: {res.rocAuc.toFixed(3)}</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">Raw Accuracy (Trap!)</div>
-          <div className="text-xl font-mono font-bold text-slate-300 mt-0.5">
-            {(res.accuracy * 100).toFixed(1)}%
-          </div>
-          <div className="text-xs text-slate-400">All-zero dummy: {(res.naiveAllZeroAccuracy * 100).toFixed(1)}%</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">Fraud Caught (Recall)</div>
-          <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">
-            {(res.recall * 100).toFixed(1)}%
-          </div>
-          <div className="text-xs text-slate-400">
-            Precision:{" "}
-            {res.precision === null ? "n/a (nothing flagged)" : `${(res.precision * 100).toFixed(1)}%`}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">Total Dollar Cost (1,000 tx)</div>
-          <div className={`text-xl font-mono font-bold mt-0.5 ${res.totalDollarCost > 1600 ? "text-rose-400" : "text-amber-300"}`}>
-            ${res.totalDollarCost.toLocaleString()}
-          </div>
-          <div className="text-xs text-slate-400">FN&times;$180 + FP&times;$8</div>
-        </div>
+        <Metric label="Dollar cost (1,000 tx)" value={res.totalDollarCost} clean={clean.totalDollarCost} format={(n) => `$${n.toLocaleString()}`} better={includeLeakage ? "none" : "lower"} note="Missed × $180 + alarms × $8" />
+        <Metric label="Fraud caught (recall)" value={res.recall} clean={clean.recall} format={(n) => `${(n * 100).toFixed(1)}%`} better={includeLeakage ? "none" : "higher"} note={`Precision ${res.precision === null ? "n/a" : `${(res.precision * 100).toFixed(1)}%`}`} />
+        <Metric label="PR-AUC (honest score)" value={res.prAuc} clean={clean.prAuc} format={(n) => n.toFixed(3)} better={includeLeakage ? "none" : "higher"} note={`ROC-AUC ${res.rocAuc.toFixed(3)}`} />
+        <Metric label="Accuracy (misleading)" value={res.accuracy} clean={clean.accuracy} format={(n) => `${(n * 100).toFixed(1)}%`} note={`Flag nothing: ${(res.naiveAllZeroAccuracy * 100).toFixed(1)}%`} />
       </div>
+
+      <Feedback dirty={dirty} items={feedback} />
+      {includeLeakage && (
+        <p className="-mt-2 text-xs text-amber-300/90">Amber numbers: too good to be true. They only look this way because of the leak.</p>
+      )}
 
       {/* PR Curve + Confusion Matrix + Importance Comparison */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -283,19 +237,6 @@ export function XgboostLab() {
         </div>
       </div>
 
-      {alerts.length > 0 && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-            <AlertTriangle className="h-4 w-4" />
-            Real-World Diagnosis:
-          </div>
-          {alerts.map((a, i) => (
-            <p key={i} className="text-xs sm:text-sm text-amber-100/90">
-              • {a}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
+    </LabFrame>
   );
 }

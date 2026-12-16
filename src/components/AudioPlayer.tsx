@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { ChevronDown, ListMusic, Pause, Play, Headphones } from "lucide-react";
 import { COURSE_PLAYLIST, PLAYBACK_RATES, transcriptSegments, useAudio, type Track } from "./audio/AudioProvider";
 import { Scrubber } from "./audio/Scrubber";
+import { LiveCaption } from "./audio/LiveCaption";
 
 interface AudioPlayerProps {
   track: Track;
@@ -17,7 +18,7 @@ interface AudioPlayerProps {
  */
 export function AudioPlayer({ track, offerCoursePlaylist }: AudioPlayerProps) {
   const a = useAudio();
-  const [showTranscript, setShowTranscript] = useState(true);
+  const [showTranscript, setShowTranscript] = useState(false);
   const isCurrent = a.track?.id === track.id;
   const playing = isCurrent && a.playing;
   const segments = useMemo(() => transcriptSegments(track.transcript), [track.transcript]);
@@ -96,6 +97,8 @@ export function AudioPlayer({ track, offerCoursePlaylist }: AudioPlayerProps) {
         </div>
       </div>
 
+      <LiveCaption trackId={track.id} transcript={track.transcript} className="mt-4" />
+
       <div className="mt-4 pt-3 border-t border-slate-800/70">
         <button
           type="button"
@@ -105,7 +108,7 @@ export function AudioPlayer({ track, offerCoursePlaylist }: AudioPlayerProps) {
         >
           <ChevronDown className={`h-3.5 w-3.5 transition ${showTranscript ? "" : "-rotate-90"}`} />
           {showTranscript ? "Hide transcript" : "Show transcript"}
-          <span className="font-normal text-slate-400">· click any sentence to jump there</span>
+          {showTranscript && <span className="font-normal text-slate-400">· click any sentence to jump there</span>}
         </button>
         {showTranscript && (
           <p className="mt-2.5 text-sm leading-7 text-slate-300">

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, Bug, Sparkles } from "lucide-react";
 import { runBayesianSimulation } from "@/lib/mlMath";
+import { BugSwitches, Feedback, LabFrame, Metric, type FeedbackItem } from "./LabKit";
+
+const DEFAULTS = { nPerArm: 500, trueLiftPct: 2.2, priorStrength: 20 };
 
 export function BayesianLab() {
   const [nPerArm, setNPerArm] = useState(500);
@@ -24,6 +26,21 @@ export function BayesianLab() {
       }),
     [nPerArm, trueLiftPct, priorStrength, injectBots, stubbornPrior, earlyPeek]
   );
+  const clean = useMemo(
+    () => runBayesianSimulation({ ...DEFAULTS, injectBots: false, stubbornPrior: false, earlyPeek: false }),
+    []
+  );
+  const dirty =
+    injectBots || stubbornPrior || earlyPeek ||
+    nPerArm !== DEFAULTS.nPerArm || trueLiftPct !== DEFAULTS.trueLiftPct || priorStrength !== DEFAULTS.priorStrength;
+  const reset = () => {
+    setNPerArm(DEFAULTS.nPerArm);
+    setTrueLiftPct(DEFAULTS.trueLiftPct);
+    setPriorStrength(DEFAULTS.priorStrength);
+    setInjectBots(false);
+    setStubbornPrior(false);
+    setEarlyPeek(false);
+  };
 
   // SVG dimensions
   const W = 640;
@@ -51,68 +68,32 @@ export function BayesianLab() {
   const toLinePath = (pts: { x: number; y: number }[]) =>
     pts.map((p, i) => `${i === 0 ? "M" : "L"} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join(" ");
 
-  const activeBugs = [
-    injectBots && "18% bot sessions hit Control with 0% conversions -> Control artificially drops and Variant looks like a huge fake winner!",
-    stubbornPrior && "Stubborn Beta(84, 296) prior (380 fake users at 22%) drags BOTH posteriors far right of observed reality!",
-    earlyPeek && "Peeking at n=45 per arm leaves huge overlapping posteriors — don't ship on tiny noisy samples!",
-  ].filter(Boolean) as string[];
+  const feedback: FeedbackItem[] = [
+    injectBots && {
+      title: "Bots faked a winner",
+      text: "18% of Control's visits are bots that never buy, so Control looks worse and the new page looks better than it is.",
+    },
+    stubbornPrior && {
+      title: "The prior is drowning the data",
+      text: "380 imaginary visitors at 22% drag both curves right, away from what was actually observed.",
+    },
+    earlyPeek && {
+      title: "Too early to call",
+      text: "With 45 visitors per page the curves overlap heavily. Wait for more data before deciding.",
+    },
+  ].filter(Boolean) as FeedbackItem[];
+
+  const pct = (d: number) => (n: number) => `${(n * 100).toFixed(d)}%`;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/65 p-5 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Interactive Lab: Beta-Binomial Posterior Updating
-          </div>
-          <h3 className="text-lg font-semibold text-slate-100 mt-0.5">
-            Checkout Conversion Posterior — Inject Real-World Data Bugs Live
-          </h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setNPerArm(500);
-            setTrueLiftPct(2.2);
-            setPriorStrength(20);
-            setInjectBots(false);
-            setStubbornPrior(false);
-            setEarlyPeek(false);
-          }}
-          className="self-start sm:self-auto rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500 transition cursor-pointer"
-        >
-          Reset Clean State
-        </button>
-      </div>
-
-      {/* Bug Injector Switches */}
-      <div className="rounded-xl border border-rose-500/25 bg-rose-950/15 p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-300 mb-2.5">
-          <Bug className="h-3.5 w-3.5" />
-          Break the Dataset (Real-World Pitfall Toggles)
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {[
-            { label: "Inject Bot Traffic on Control", active: injectBots, toggle: () => setInjectBots((v) => !v) },
-            { label: "Use Stubborn Wrong Prior (22%)", active: stubbornPrior, toggle: () => setStubbornPrior((v) => !v) },
-            { label: "Early Peek (n=45)", active: earlyPeek, toggle: () => setEarlyPeek((v) => !v) },
-          ].map((b) => (
-            <button
-              key={b.label}
-              type="button"
-              onClick={b.toggle}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-                b.active
-                  ? "bg-rose-500/25 border-rose-400 text-rose-100 shadow-sm shadow-rose-500/20"
-                  : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"
-              }`}
-            >
-              {b.active ? "● ACTIVE: " : "+ "}
-              {b.label}
-            </button>
-          ))}
-        </div>
-      </div>
+    <LabFrame accent="sky" title="Is the new checkout page really better?" dirty={dirty} onReset={reset}>
+      <BugSwitches
+        items={[
+          { label: "Bot traffic on Control", active: injectBots, onToggle: () => setInjectBots((v) => !v) },
+          { label: "Stubborn wrong prior", active: stubbornPrior, onToggle: () => setStubbornPrior((v) => !v) },
+          { label: "Peek early (45 per page)", active: earlyPeek, onToggle: () => setEarlyPeek((v) => !v) },
+        ]}
+      />
 
       {/* Sliders */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -170,48 +151,14 @@ export function BayesianLab() {
         </label>
       </div>
 
-      {/* Live Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">P(Variant &gt; Control)</div>
-          <div
-            className={`text-xl font-mono font-bold mt-0.5 ${
-              res.probVariantBeatsControl >= 0.95 ? "text-emerald-400" : "text-amber-300"
-            }`}
-          >
-            {(res.probVariantBeatsControl * 100).toFixed(1)}%
-          </div>
-          <div className="text-xs text-slate-400">Ship target: &ge; 95%</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">Expected Loss (if wrong)</div>
-          <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">
-            {(res.expectedLoss * 100).toFixed(3)}%
-          </div>
-          <div className="text-xs text-slate-400">Tolerance: &lt; 0.200%</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">Control Posterior Mean</div>
-          <div className="text-xl font-mono font-bold text-slate-200 mt-0.5">
-            {(res.controlMean * 100).toFixed(2)}%
-          </div>
-          <div className="text-xs text-slate-400">
-            Observed: {(res.observedControlRate * 100).toFixed(1)}% ({res.kControl}/{res.nPerArm})
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">Variant Posterior Mean</div>
-          <div className="text-xl font-mono font-bold text-emerald-300 mt-0.5">
-            {(res.variantMean * 100).toFixed(2)}%
-          </div>
-          <div className="text-xs text-slate-400">
-            Observed: {(res.observedVariantRate * 100).toFixed(1)}% ({res.kVariant}/{res.nPerArm})
-          </div>
-        </div>
+        <Metric label="Chance new page wins" value={res.probVariantBeatsControl} clean={clean.probVariantBeatsControl} format={pct(1)} note="Ship at 95% or more" />
+        <Metric label="Expected loss if wrong" value={res.expectedLoss} clean={clean.expectedLoss} format={pct(3)} better="lower" note="Keep under 0.2%" />
+        <Metric label="Control conversion" value={res.controlMean} clean={clean.controlMean} format={pct(2)} note={`Observed ${res.kControl}/${res.nPerArm}`} />
+        <Metric label="New page conversion" value={res.variantMean} clean={clean.variantMean} format={pct(2)} note={`Observed ${res.kVariant}/${res.nPerArm}`} />
       </div>
+
+      <Feedback dirty={dirty} items={feedback} />
 
       {/* SVG Posterior Distribution Plot */}
       <div className="rounded-xl border border-slate-800 bg-[#070B12] p-3 overflow-x-auto">
@@ -277,20 +224,6 @@ export function BayesianLab() {
         </svg>
       </div>
 
-      {/* Diagnostic Alert when bugs are active */}
-      {activeBugs.length > 0 && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-            <AlertTriangle className="h-4 w-4" />
-            What Just Went Wrong:
-          </div>
-          {activeBugs.map((msg, i) => (
-            <p key={i} className="text-xs sm:text-sm text-amber-100/90">
-              • {msg}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
+    </LabFrame>
   );
 }

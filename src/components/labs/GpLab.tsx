@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, Bug, Sparkles } from "lucide-react";
 import { runGpSimulation } from "@/lib/mlMath";
+import { BugSwitches, Feedback, LabFrame, Metric, type FeedbackItem } from "./LabKit";
+
+const DEFAULTS = { lengthScale: 9.5, kernelType: "matern32" as const };
 
 export function GpLab() {
   const [lengthScale, setLengthScale] = useState(9.5);
@@ -24,6 +26,28 @@ export function GpLab() {
       }),
     [lengthScale, kernelType, omitWhiteKernel, includeBlindSpotGap, injectRogueSpikes, showExtrapolation]
   );
+  const clean = useMemo(
+    () =>
+      runGpSimulation({
+        ...DEFAULTS,
+        omitWhiteKernel: false,
+        includeBlindSpotGap: true,
+        injectRogueSpikes: false,
+        showExtrapolation: false,
+      }),
+    []
+  );
+  const dirty =
+    omitWhiteKernel || !includeBlindSpotGap || injectRogueSpikes || showExtrapolation ||
+    lengthScale !== DEFAULTS.lengthScale || kernelType !== DEFAULTS.kernelType;
+  const reset = () => {
+    setLengthScale(DEFAULTS.lengthScale);
+    setKernelType(DEFAULTS.kernelType);
+    setOmitWhiteKernel(false);
+    setIncludeBlindSpotGap(true);
+    setInjectRogueSpikes(false);
+    setShowExtrapolation(false);
+  };
 
   const W = 640;
   const H = 290;
@@ -53,78 +77,37 @@ export function GpLab() {
     .map((p, i) => `${i === 0 ? "M" : "L"} ${sx(p.x).toFixed(1)} ${sy(Math.max(yMin, Math.min(yMax, p.trueY))).toFixed(1)}`)
     .join(" ");
 
-  const notes = [
-    omitWhiteKernel &&
-      "WhiteKernel REMOVED: The GP thinks sensor readings have zero noise, so the green curve frantically zig-zags through every noisy dot and error bars collapse falsely to ~0 at observed points!",
-    injectRogueSpikes &&
-      "2 Rogue Sensor Spikes injected: Because a GP assumes Gaussian noise, the smooth posterior bends sharply toward the malfunctioning sensor reading!",
-    showExtrapolation &&
-      "Extrapolation (>42°C): Watch the green GP mean silently droop back toward the dataset average while the true dashed thermal curve keeps climbing! Always gate on pred_std!",
-  ].filter(Boolean) as string[];
+  const feedback: FeedbackItem[] = [
+    omitWhiteKernel && {
+      title: "No noise allowed",
+      text: "Without WhiteKernel the curve chases every noisy reading and the band shrinks to almost nothing. That's false confidence.",
+    },
+    injectRogueSpikes && {
+      title: "Broken readings bend the curve",
+      text: "Two faulty spikes pull the smooth curve toward them. Filter spikes out before fitting.",
+    },
+    showExtrapolation && {
+      title: "Guessing beyond the data",
+      text: "Past 42°C the prediction sinks back toward average while the real curve keeps rising. Check pred_std before trusting it.",
+    },
+  ].filter(Boolean) as FeedbackItem[];
+
+  const kw = (n: number) => `${n.toFixed(2)} kW`;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/65 p-5 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Interactive Lab: Real Cholesky Gaussian Process Regression
-          </div>
-          <h3 className="text-lg font-semibold text-slate-100 mt-0.5">
-            Sensor Telemetry Posterior Mean &amp; ±95% Uncertainty Band
-          </h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setLengthScale(9.5);
-            setKernelType("matern32");
-            setOmitWhiteKernel(false);
-            setIncludeBlindSpotGap(true);
-            setInjectRogueSpikes(false);
-            setShowExtrapolation(false);
-          }}
-          className="self-start sm:self-auto rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500 transition cursor-pointer"
-        >
-          Reset Clean State
-        </button>
-      </div>
+    <LabFrame accent="emerald" title="How sure is the model between sensor readings?" dirty={dirty} onReset={reset}>
+      <BugSwitches
+        items={[
+          { label: "Remove WhiteKernel", active: omitWhiteKernel, onToggle: () => setOmitWhiteKernel((v) => !v) },
+          { label: "Add 2 broken sensor spikes", active: injectRogueSpikes, onToggle: () => setInjectRogueSpikes((v) => !v) },
+          { label: "Predict up to 58°C", active: showExtrapolation, onToggle: () => setShowExtrapolation((v) => !v) },
+        ]}
+      />
 
-      {/* Bug Injector */}
-      <div className="rounded-xl border border-rose-500/25 bg-rose-950/15 p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-300 mb-2.5">
-          <Bug className="h-3.5 w-3.5" />
-          Break the Gaussian Process (Real-World Pitfall Toggles)
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {[
-            { label: "Omit WhiteKernel (Overfit Noise)", active: omitWhiteKernel, fn: () => setOmitWhiteKernel((v) => !v) },
-            { label: "22°C–29°C Sensor Blind Spot", active: includeBlindSpotGap, fn: () => setIncludeBlindSpotGap((v) => !v) },
-            { label: "Inject 2 Rogue Sensor Spikes", active: injectRogueSpikes, fn: () => setInjectRogueSpikes((v) => !v) },
-            { label: "Extrapolate to 58°C", active: showExtrapolation, fn: () => setShowExtrapolation((v) => !v) },
-          ].map((b) => (
-            <button
-              key={b.label}
-              type="button"
-              onClick={b.fn}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-                b.active
-                  ? "bg-rose-500/25 border-rose-400 text-rose-100"
-                  : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"
-              }`}
-            >
-              {b.active ? "● ACTIVE: " : "+ "}
-              {b.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Controls & Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 block space-y-1.5">
           <div className="flex justify-between text-xs">
-            <span className="text-slate-400">Length Scale (ℓ)</span>
+            <span className="text-slate-400">Smoothness (length scale)</span>
             <span className="font-mono text-emerald-300 font-semibold">{lengthScale.toFixed(1)}°C</span>
           </div>
           <input
@@ -139,12 +122,13 @@ export function GpLab() {
         </label>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400 mb-1.5">Kernel Family</div>
+          <div className="text-xs text-slate-400 mb-1.5">Kernel</div>
           <div className="flex gap-1.5">
             {(["matern32", "rbf"] as const).map((kt) => (
               <button
                 key={kt}
                 type="button"
+                aria-pressed={kernelType === kt}
                 onClick={() => setKernelType(kt)}
                 className={`flex-1 rounded-md py-1 text-xs font-mono font-semibold border cursor-pointer transition ${
                   kernelType === kt
@@ -159,21 +143,37 @@ export function GpLab() {
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">In-Domain RMSE vs Truth</div>
-          <div className={`text-xl font-mono font-bold mt-0.5 ${res.rmseClean > 2.2 ? "text-rose-400" : "text-emerald-300"}`}>
-            {res.rmseClean.toFixed(2)} kW
+          <div className="text-xs text-slate-400 mb-1.5">Sensor gap at 22–29°C</div>
+          <div className="flex gap-1.5">
+            {([true, false] as const).map((on) => (
+              <button
+                key={String(on)}
+                type="button"
+                aria-pressed={includeBlindSpotGap === on}
+                onClick={() => setIncludeBlindSpotGap(on)}
+                className={`flex-1 rounded-md py-1 text-xs font-semibold border cursor-pointer transition ${
+                  includeBlindSpotGap === on
+                    ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+                    : "bg-slate-900 border-slate-800 text-slate-400"
+                }`}
+              >
+                {on ? "Gap" : "No gap"}
+              </button>
+            ))}
           </div>
-          <div className="text-xs text-slate-400">Lower = closer to true curve</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="text-xs text-slate-400">22–29°C Gap Avg ±1.96σ</div>
-          <div className="text-xl font-mono font-bold text-sky-300 mt-0.5">
-            ±{(res.avgGapUncertainty * 1.96).toFixed(2)} kW
-          </div>
-          <div className="text-xs text-slate-400">Auto-widens in blind spots</div>
         </div>
       </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Metric label="Error vs the true curve" value={res.rmseClean} clean={clean.rmseClean} format={kw} better="lower" note="Lower is closer to the truth" />
+        <Metric label="Band width in the gap (±95%)" value={res.avgGapUncertainty * 1.96} clean={clean.avgGapUncertainty * 1.96} format={(n) => `±${kw(n)}`} note="Widens where there's no data" />
+      </div>
+
+      <Feedback
+        dirty={dirty}
+        items={feedback}
+        idle="Clean setup. Notice the band widens in the 22–29°C gap: that's the model being honest about what it doesn't know."
+      />
 
       {/* SVG Plot */}
       <div className="rounded-xl border border-slate-800 bg-[#070B12] p-3 overflow-x-auto">
@@ -248,19 +248,6 @@ export function GpLab() {
         </svg>
       </div>
 
-      {notes.length > 0 && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-            <AlertTriangle className="h-4 w-4" />
-            Real-World Diagnosis:
-          </div>
-          {notes.map((n, i) => (
-            <p key={i} className="text-xs sm:text-sm text-amber-100/90">
-              • {n}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
+    </LabFrame>
   );
 }

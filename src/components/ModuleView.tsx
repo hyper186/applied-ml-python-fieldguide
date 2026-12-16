@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Download, FlaskConical, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, Download, FlaskConical, Info } from "lucide-react";
 import { COURSE_MODULES, type CourseModule, type ModuleId } from "@/data/courseData";
 import { QUIZZES, PASS_SCORE } from "@/data/quizzes";
 import type { Progress } from "@/lib/useProgress";
 import { COURSE_PLAYLIST } from "./audio/AudioProvider";
 import { ReadAloudButton } from "./audio/ReadAloudButton";
+import { GuideButton } from "./audio/GuideButton";
+import { LiveCaption } from "./audio/LiveCaption";
+import { LAB_GUIDES } from "@/data/labGuides";
+import { KEY_IDEAS } from "@/data/keyIdeas";
 import { AudioPlayer } from "./AudioPlayer";
 import { CodeBlock } from "./CodeBlock";
 import { DatasetExplorer } from "./DatasetExplorer";
@@ -43,28 +47,28 @@ interface Step {
 const LAB_NOTES: Partial<Record<string, { kind: "live" | "illustration"; title: string; body: string }>> = {
   bayesian: {
     kind: "live",
-    title: "Real Bayesian math, simulated data",
-    body: "The posterior curves and P(B > A) are calculated exactly in your browser from simulated checkout data. The Python script in the Code step runs the same analysis on the full dataset.",
+    title: "Real math, simulated data",
+    body: "Results are calculated exactly in your browser. The Python script uses the full dataset.",
   },
   gmm: {
     kind: "live",
-    title: "A real model fitted live, on simulated data",
-    body: "A Gaussian mixture is fitted with the EM algorithm in your browser to synthetic customers in two dimensions. The Python script fits the full six-column dataset, so its clusters and numbers differ.",
+    title: "Real model, simulated data",
+    body: "The mixture is fitted live in your browser. The Python script uses the full dataset.",
   },
   gp: {
     kind: "live",
-    title: "A real model fitted live, on simulated data",
-    body: "Gaussian process regression is solved exactly in your browser on simulated sensor readings, so the uncertainty bands are genuine. The Python script fits the full dataset.",
+    title: "Real model, simulated data",
+    body: "The bands are calculated exactly in your browser. The Python script uses the full dataset.",
   },
   xgboost: {
     kind: "illustration",
     title: "Illustration, not a trained model",
-    body: "No XGBoost model runs here. The fraud scores are generated to behave the way a real model typically does under each setting, so you can see the effect instantly. For real numbers, run the Python script from the Code step.",
+    body: "The scores mimic how a real model behaves. Run the Python script for real numbers.",
   },
   baseline: {
     kind: "illustration",
     title: "Illustration, not a trained model",
-    body: "The calibration curve, scores and weights are preset to show each pitfall's typical effect. For real numbers, run the Python script from the Code step.",
+    body: "The effects are preset to show each pitfall. Run the Python script for real numbers.",
   },
 };
 
@@ -293,11 +297,30 @@ export function ModuleView({
         />
         <div className="rounded-2xl border border-slate-800 bg-slate-900/45 p-5 sm:p-6 space-y-5">
           <p className="text-lg sm:text-xl font-medium text-white leading-snug">{m.intuition.hook}</p>
-          <div className="space-y-3 text-base text-slate-300 leading-relaxed max-w-3xl">
-            {m.intuition.plainEnglish.map((para, i) => (
-              <p key={i}>{para}</p>
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {KEY_IDEAS[m.id].map((idea, i) => (
+              <li key={idea.title} className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xs font-bold text-emerald-300" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <h3 className="font-semibold text-slate-100">{idea.title}</h3>
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{idea.text}</p>
+              </li>
             ))}
-          </div>
+          </ol>
+          <details className="group rounded-xl border border-slate-800 bg-slate-950/30 px-4 py-3">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="h-4 w-4 -rotate-90 transition group-open:rotate-0" aria-hidden="true" />
+              Read the full explanation
+            </summary>
+            <div className="mt-3 space-y-3 text-base text-slate-300 leading-relaxed max-w-3xl">
+              {m.intuition.plainEnglish.map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
+          </details>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
               <h3 className="text-sm font-semibold text-emerald-300 mb-2">Reach for it when</h3>
@@ -337,7 +360,13 @@ export function ModuleView({
 
       {/* 3. Experiment */}
       <section id="step-lab" className="scroll-mt-32">
-        <StepHeader n={stepNo("lab")} title="Break it on purpose" blurb="Flip the bug toggles and watch the model react. This is where the intuition sticks." />
+        <StepHeader
+          n={stepNo("lab")}
+          title="Break it on purpose"
+          blurb="Flip a switch, watch what breaks."
+          action={<GuideButton module={m} />}
+        />
+        <LiveCaption trackId={`guide-${m.id}`} transcript={LAB_GUIDES[m.id].transcript} className="mb-4" />
         <LabNote moduleId={m.id} />
         {renderLab()}
       </section>
