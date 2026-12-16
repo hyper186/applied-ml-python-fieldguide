@@ -13,13 +13,15 @@ from sklearn.preprocessing import StandardScaler
 df = pd.read_csv("gp_sensor_telemetry.csv")
 print(f"Loaded {len(df)} sensor readings")
 
-# --- PITFALL FIX #1: Catch rogue sensor spikes via rolling/local MAD before fitting GP ---
+# --- PITFALL FIX #1: Catch rogue sensor spikes via robust MAD on a trend residual before fitting GP ---
 # A smooth GP kernel cannot ignore a +22 kW glitch; it will warp nearby predictions!
-med = df["power_kw"].median()
-mad = np.median(np.abs(df["power_kw"] - med))
-# Compare against a simple quadratic trend residual to catch local spikes cleanly
-poly = np.poly1d(np.polyfit(df["ambient_temp_c"], df["power_kw"], deg=2))
-resid = df["power_kw"] - poly(df["ambient_temp_c"])
+# Compare against a rough trend residual to catch local spikes cleanly.
+# Detrend on EVERY known driver (quadratic in temp AND linear in load): load alone
+# swings power by ~±5 kW, which inflates the MAD and lets real spikes slip through.
+t, load = df["ambient_temp_c"].values, df["load_pct"].values
+A = np.column_stack([np.ones_like(t), t, t**2, load])
+beta, *_ = np.linalg.lstsq(A, df["power_kw"].values, rcond=None)
+resid = df["power_kw"].values - A @ beta
 resid_mad = 1.4826 * np.median(np.abs(resid - np.median(resid)))
 is_spike = np.abs(resid) > 4.0 * resid_mad
 print(f"Flagged {is_spike.sum()} rogue sensor spikes (|residual| > 4 MAD)")

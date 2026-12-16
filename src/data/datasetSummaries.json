@@ -239,7 +239,7 @@
         "ambient_temp_c": -1.66,
         "load_pct": 34.5,
         "humidity_pct": 63.7,
-        "power_kw": 38.32,
+        "power_kw": 36.09,
         "sensor_status_hidden": "ok"
       },
       {
@@ -247,7 +247,7 @@
         "ambient_temp_c": -1.48,
         "load_pct": 27.2,
         "humidity_pct": 61.2,
-        "power_kw": 55.73,
+        "power_kw": 53.65,
         "sensor_status_hidden": "uncalibrated_spike"
       },
       {
@@ -255,7 +255,7 @@
         "ambient_temp_c": -1.36,
         "load_pct": 78.4,
         "humidity_pct": 62.8,
-        "power_kw": 43.54,
+        "power_kw": 41.58,
         "sensor_status_hidden": "ok"
       },
       {
@@ -263,7 +263,7 @@
         "ambient_temp_c": -1.28,
         "load_pct": 40.6,
         "humidity_pct": 40.3,
-        "power_kw": 38.8,
+        "power_kw": 36.92,
         "sensor_status_hidden": "ok"
       },
       {
@@ -271,7 +271,7 @@
         "ambient_temp_c": -0.56,
         "load_pct": 58.4,
         "humidity_pct": 49.8,
-        "power_kw": 40.15,
+        "power_kw": 39.24,
         "sensor_status_hidden": "ok"
       },
       {
@@ -279,7 +279,7 @@
         "ambient_temp_c": -0.5,
         "load_pct": 90.8,
         "humidity_pct": 54.2,
-        "power_kw": 42.98,
+        "power_kw": 42.16,
         "sensor_status_hidden": "ok"
       },
       {
@@ -287,7 +287,7 @@
         "ambient_temp_c": -0.47,
         "load_pct": 69.9,
         "humidity_pct": 61.3,
-        "power_kw": 41.3,
+        "power_kw": 40.53,
         "sensor_status_hidden": "ok"
       },
       {
@@ -295,7 +295,7 @@
         "ambient_temp_c": -0.14,
         "load_pct": 30.9,
         "humidity_pct": 57.1,
-        "power_kw": 36.61,
+        "power_kw": 36.38,
         "sensor_status_hidden": "ok"
       }
     ]
@@ -304,7 +304,7 @@
     "id": "xgboost",
     "filename": "xgboost_fraud_transactions.csv",
     "downloadUrl": "/data/xgboost_fraud_transactions.csv",
-    "rowCount": 2500,
+    "rowCount": 5000,
     "columnCount": 10,
     "columns": [
       "tx_id",
@@ -319,12 +319,12 @@
       "is_fraud"
     ],
     "missingByColumn": {
-      "device_trust_score": 9.0
+      "device_trust_score": 8.2
     },
     "anomalies": [
-      "Severe class imbalance: only 22/2500 rows (0.88%) are fraud",
+      "Severe class imbalance: only 134/5000 rows (2.68%) are fraud",
       "Target leakage trap: `chargeback_review_flag` is populated AFTER fraud happens (inflates offline AUC to ~0.99)",
-      "MNAR missingness: `device_trust_score` is missing in 225 rows (42% of fraud vs 7% of legit)",
+      "MNAR missingness: `device_trust_score` is missing in 408 rows (42% of fraud vs 7% of legit)",
       "Temporal concept drift: week 4 introduces low-dollar high-velocity card-testing fraud"
     ],
     "previewRows": [
@@ -342,7 +342,7 @@
       },
       {
         "tx_id": "TX-500002",
-        "timestamp": "2026-02-01 00:26",
+        "timestamp": "2026-02-01 00:12",
         "amount_usd": 31.44,
         "account_age_days": 153,
         "tx_count_1h": 2,
@@ -354,31 +354,31 @@
       },
       {
         "tx_id": "TX-500003",
-        "timestamp": "2026-02-01 00:43",
-        "amount_usd": 35.13,
-        "account_age_days": 91,
+        "timestamp": "2026-02-01 00:23",
+        "amount_usd": 52.8,
+        "account_age_days": 28,
         "tx_count_1h": 1,
-        "distance_from_home_km": 193.5,
+        "distance_from_home_km": 21.8,
         "merchant_category": "digital_goods",
-        "device_trust_score": 0.9,
+        "device_trust_score": 0.909,
         "chargeback_review_flag": 0,
         "is_fraud": 0
       },
       {
         "tx_id": "TX-500004",
-        "timestamp": "2026-02-01 01:02",
-        "amount_usd": 219.27,
+        "timestamp": "2026-02-01 00:26",
+        "amount_usd": 773.34,
         "account_age_days": 93,
-        "tx_count_1h": 5,
-        "distance_from_home_km": 2.7,
-        "merchant_category": "digital_goods",
-        "device_trust_score": 0.804,
+        "tx_count_1h": 1,
+        "distance_from_home_km": 0.9,
+        "merchant_category": "dining",
+        "device_trust_score": 0.694,
         "chargeback_review_flag": 0,
         "is_fraud": 0
       },
       {
         "tx_id": "TX-500005",
-        "timestamp": "2026-02-01 01:20",
+        "timestamp": "2026-02-01 00:40",
         "amount_usd": 44.57,
         "account_age_days": 1029,
         "tx_count_1h": 3,
@@ -390,7 +390,7 @@
       },
       {
         "tx_id": "TX-500006",
-        "timestamp": "2026-02-01 01:33",
+        "timestamp": "2026-02-01 00:46",
         "amount_usd": 32.45,
         "account_age_days": 649,
         "tx_count_1h": 2,
@@ -402,7 +402,7 @@
       },
       {
         "tx_id": "TX-500007",
-        "timestamp": "2026-02-01 01:47",
+        "timestamp": "2026-02-01 00:53",
         "amount_usd": 43.56,
         "account_age_days": 88,
         "tx_count_1h": 1,
@@ -414,7 +414,7 @@
       },
       {
         "tx_id": "TX-500008",
-        "timestamp": "2026-02-01 02:03",
+        "timestamp": "2026-02-01 01:01",
         "amount_usd": 152.27,
         "account_age_days": 78,
         "tx_count_1h": 1,

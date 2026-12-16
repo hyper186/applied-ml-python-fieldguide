@@ -585,7 +585,7 @@ export function runXgboostLab(opts: {
   maxDepth: number;
 }): XgboostLabResult {
   const rng = mulberry32(3030);
-  const N = 500;
+  const N = 1000;
   const rows: { y: number; score: number }[] = [];
 
   // Overfitting penalty if maxDepth too deep (>6)
@@ -594,7 +594,7 @@ export function runXgboostLab(opts: {
   const driftPenalty = opts.randomSplitInsteadOfTime ? 0.0 : 0.14;
 
   for (let i = 0; i < N; i++) {
-    const isFraud = rng() < 0.032 ? 1 : 0;
+    const isFraud = rng() < 0.027 ? 1 : 0; // matches the ~2.7% fraud rate in the CSV
     let score: number;
     if (opts.includeLeakage) {
       // Leakage column gives unrealistically clean separation
@@ -671,7 +671,7 @@ export function runXgboostLab(opts: {
         { feature: "tx_count_1h", gain: 0.27, permutation: 0.26 },
         { feature: "amount_usd", gain: 0.22, permutation: 0.19 },
         { feature: "account_age_days", gain: 0.16, permutation: 0.14 },
-        { feature: "merchant_category_id (noisy)", gain: 0.11, permutation: 0.02 },
+        { feature: "merchant_category (noisy)", gain: 0.11, permutation: 0.02 },
       ];
 
   return {

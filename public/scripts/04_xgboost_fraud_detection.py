@@ -1,6 +1,6 @@
 """
 Module 4: XGBoost on Messy, Imbalanced Tabular Data
-Use Case: Real-Time Payment Fraud Detection (~2.6% Fraud Rate)
+Use Case: Real-Time Payment Fraud Detection (~2.7% Fraud Rate)
 Dataset:  xgboost_fraud_transactions.csv
 """
 
